@@ -200,6 +200,15 @@
     onChange: afterSave
   });
 
+  // Promoted listings (008). Missing script or migration just means no promotions.
+  const promoter = window.SubletPromote
+    ? window.SubletPromote.create({
+      client: window.SubletAuth.client,
+      ui: { node, icon, openDialog },
+      onConfirmed: async () => { await promoter.load(); render(); }
+    })
+    : null;
+
   // ---------- 006 extras ----------
 
   async function loadExtras(items) {
@@ -405,6 +414,8 @@
         edit.append(icon('pencil'), document.createTextNode('Edit listing'));
         edit.addEventListener('click', () => { dialog.close(); openEditor(item); });
         actions.append(edit);
+        const promote = promoter?.ownerButton(item);
+        if (promote) actions.append(promote);
       } else if (item.source === 'student') {
         const request = studentHousing.requestControls(item);
         body.append(request.status);
@@ -536,13 +547,17 @@
     if (item.status !== 'published') row.append(quick('Publish', 'play', 'published'));
     if (item.status === 'published') row.append(quick('Pause', 'pause', 'paused'));
     if (item.status !== 'taken') row.append(quick('Mark taken', 'circle-check', 'taken'));
+    const promote = promoter?.ownerButton(item, true);
+    if (promote) row.append(promote);
     return row;
   }
   function listingCard(item) {
     const card = node('article', undefined, 'listing-card');
     card.dataset.listingId = item.id; card.tabIndex = -1;
     const top = node('div', undefined, 'listing-media-wrap');
-    top.append(media(item), view === 'mine' ? statusBadge(item) : sourceBadge(item));
+    const promoted = view !== 'mine' && promoter?.isPromoted(item);
+    if (promoted) card.classList.add('is-promoted');
+    top.append(media(item), view === 'mine' ? statusBadge(item) : promoted ? promoter.badge() : sourceBadge(item));
     if (!isMine(item)) top.append(saveButton(item));
     const count = photosFor(item).length;
     if (count > 1) top.append(node('span', `${count} photos`, 'photo-count'));
@@ -593,11 +608,12 @@
   }
 
   function render() {
-    const filtered = currentItems().filter(item => item.source === 'student'
+    let filtered = currentItems().filter(item => item.source === 'student'
       ? helpers.matches(item, $('uniFilter').value, $('categoryFilter').value, $('searchInput').value)
       : matches(item, $('uniFilter').value, $('categoryFilter').value, $('searchInput').value));
     const sort = $('sortFilter').value;
     if (sort !== 'default') filtered.sort((a, b) => sort === 'low' ? a.price - b.price : b.price - a.price);
+    else if (promoter && view !== 'mine') filtered = promoter.sortPromotedFirst(filtered);
     $('resultCount').textContent = `${filtered.length} ${filtered.length === 1 ? 'listing' : 'listings'}`;
     const empty = filtered.length === 0 && !(view === 'mine' && loadingStudent);
     $('noResults').hidden = !empty || (view === 'mine' && !myRooms.length);
@@ -637,7 +653,7 @@
     try {
       const { items } = await studentHousing.load(false);
       studentRooms = items;
-      await Promise.all([loadExtras(items), loadBadges(items)]);
+      await Promise.all([loadExtras(items), loadBadges(items), promoter ? promoter.load() : null]);
       studentStatus = items.length
         ? `${items.length} student ${items.length === 1 ? 'room' : 'rooms'} available.`
         : 'No student rooms posted yet. Be the first to post one.';

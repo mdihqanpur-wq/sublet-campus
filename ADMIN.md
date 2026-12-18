@@ -37,3 +37,11 @@ A student can request the badge from My account once all of these are true:
 The request joins the queue on the team page with the student's photo, profile, university and account age. An admin approves it, or rejects it with a reason the student sees; the student can then fix the problem and apply again. Changing the profile photo or display name pauses the badge and puts the student back in the queue. Only admin functions can set the badge; students have no write access to `verifications`.
 
 The badge is drawn in `badge.js` and described in `DESIGN.md`.
+
+## Listings and posters
+
+In **Listings**, every listing has **Edit** (all text fields, room type, prices, dates and status), **Edit poster** (display name, major, year and intro) and **Delete**. Each change needs a reason, sends the student a notice and is logged. A published listing still has to be complete, so to clear a required field set the status to draft or paused first. Deleting a listing also removes its enquiries and promotions.
+
+## Payments
+
+Promotion requests land in **Payments** with the amount and number of days. Confirm only once the transfer has arrived.

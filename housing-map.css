@@ -1,23 +1,90 @@
-.housing-layout.with-map { display:grid; grid-template-columns:minmax(0,1fr) minmax(340px,1fr); gap:24px; align-items:start; }
-.with-map .listings-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-.map-panel { position:sticky; top:16px; border:1px solid var(--line); border-radius:18px; background:white; min-width:0; overflow:hidden; }
-.map-toolbar { padding:18px; display:flex; justify-content:space-between; gap:12px; align-items:center; }
-.map-toolbar h3 { margin:0; }
-.map-toolbar small { color:var(--muted); }
-.housing-map { height:480px; width:100%; background:#e8eff5; }
-.map-copy { padding:14px 18px; font-size:13px; }
-.map-copy p:last-child { margin-bottom:0; }
-.map-price-pin { border:2px solid white; background:var(--navy); color:white; border-radius:18px; padding:7px 12px; font:800 12px/1.4 'Plus Jakarta Sans',system-ui,sans-serif; white-space:nowrap; box-shadow:0 3px 12px #0f172a40; cursor:pointer; transform:translate(-50%,-100%); }
-.map-price-pin[aria-pressed=true],.candidate-pin { background:#f26547; color:#13243b; }
-.map-actions { display:flex; flex-wrap:wrap; gap:8px; }
-.map-selection,.map-editor { padding:18px; border-top:1px solid var(--line); }
-.map-selection h3,.map-editor h3 { margin-top:0; }
-.map-editor p,.map-selection p { font-size:13px; }
-.coordinate-fields { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px; }
-.map-location-button { margin-top:10px; width:100%; font-size:12px; }
-.location-label { color:var(--muted); font-size:12px; margin-bottom:10px; }
-.listing-card.map-selected { outline:3px solid var(--coral); outline-offset:3px; }
-.map-controls { display:flex; flex-wrap:wrap; gap:8px; }
-@media(min-width:1200px) { body:has(.housing-layout.with-map) main { max-width:1520px; } }
-@media(max-width:1050px) { .with-map .listings-grid { grid-template-columns:1fr; } }
-@media(max-width:760px) { .housing-layout.with-map { grid-template-columns:1fr; } .map-panel { position:static; grid-row:1; } .housing-map { height:380px; } .with-map .listings-grid { grid-template-columns:1fr; } .coordinate-fields { grid-template-columns:1fr; } }
+/* Find housing page: page header, filters, saved list, results and the 2GIS map panel. */
+
+.data-status { display: flex; align-items: center; gap: var(--space-3); max-width: 420px; color: var(--ink-muted); font-size: var(--text-sm); }
+.data-status p { margin: 0; }
+.data-status .button { flex: none; }
+
+/* Filter toolbar */
+.filters {
+  display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto; gap: var(--space-3); align-items: end;
+  padding: var(--space-4); margin-bottom: var(--space-8);
+  border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface);
+}
+.filters label { font-size: var(--text-xs); color: var(--ink-muted); letter-spacing: 0.02em; }
+
+/* Saved list */
+.saved-panel { margin-bottom: var(--space-10); }
+.saved-panel__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-bottom: var(--space-3); }
+.saved-panel__head h2 { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-md); }
+.saved-panel__head h2:focus { outline: none; }
+.saved-panel__head h2:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.saved-panel__head p { margin: 0; font-size: var(--text-sm); }
+.saved-list > p.muted { margin: 0; padding: var(--space-4); border: 1px dashed var(--line-strong); border-radius: var(--radius-md); font-size: var(--text-sm); }
+.saved-list { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+
+/* Results */
+.results-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5); }
+.results-bar h2 { display: flex; align-items: baseline; gap: var(--space-3); font: 500 var(--text-2xl)/1.2 var(--font-serif); }
+.results-count { color: var(--ink-muted); font: 600 var(--text-sm)/1 var(--font-sans); font-variant-numeric: tabular-nums; }
+.map-controls { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+#toggleMap[aria-expanded="true"] { background: var(--navy-800); border-color: var(--navy-800); color: white; }
+
+.housing-layout.with-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 1fr); gap: var(--space-6); align-items: start; }
+.with-map .listings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body:has(.housing-layout.with-map) .page--housing { max-width: 1480px; }
+
+.map-panel {
+  position: sticky; top: calc(var(--header-height) + var(--space-4)); min-width: 0; overflow: hidden;
+  border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface);
+}
+.map-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--line); }
+.map-toolbar h3 { margin: 0; }
+.map-toolbar small { color: var(--ink-muted); font-size: var(--text-xs); }
+.housing-map { width: 100%; height: min(60vh, 520px); background: var(--surface-sunken); }
+.map-copy { padding: var(--space-3) var(--space-5); font-size: var(--text-sm); color: var(--ink-muted); }
+.map-copy p { margin: 0 0 var(--space-2); }
+.map-copy p:empty { display: none; }
+.map-copy .button { margin-bottom: var(--space-2); }
+.map-selection, .map-editor { padding: var(--space-5); border-top: 1px solid var(--line); }
+.map-selection h3, .map-editor h3 { margin: 0 0 var(--space-2); }
+.map-selection p, .map-editor p { font-size: var(--text-sm); }
+.map-selection p:first-of-type { font-weight: 800; color: var(--navy-900); font-variant-numeric: tabular-nums; }
+.map-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.coordinate-fields { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-bottom: var(--space-3); }
+#mapEditorStatus { color: var(--ink-muted); }
+
+.map-price-pin {
+  padding: 5px 10px; border: 2px solid white; border-radius: var(--radius-pill);
+  background: var(--navy-800); color: white;
+  font: 800 12px/1.3 var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap;
+  box-shadow: 0 2px 8px rgb(12 30 51 / 30%); cursor: pointer; transform: translate(-50%, -100%);
+  transition: background-color var(--duration-fast) var(--ease);
+}
+.map-price-pin:hover { background: var(--navy-950); }
+.map-price-pin[aria-pressed="true"], .candidate-pin { background: var(--coral-500); color: var(--navy-950); }
+
+@media (max-width: 1100px) {
+  .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .filters__search { grid-column: 1 / -1; }
+  .filters__reset { grid-column: 1 / -1; justify-self: start; }
+  .with-map .listings-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .data-status { max-width: none; justify-content: space-between; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+  .filters { grid-template-columns: 1fr 1fr; padding: var(--space-3); margin-bottom: var(--space-6); }
+  .filters__search { grid-column: 1 / -1; }
+  .filters > div:nth-child(4) { grid-column: 1 / -1; }
+  .filters__reset { grid-column: 1 / -1; justify-self: stretch; }
+  .filters__reset .button { width: 100%; }
+  .saved-list { grid-template-columns: 1fr; }
+  .housing-layout.with-map { grid-template-columns: 1fr; }
+  .map-panel { position: static; grid-row: 1; }
+  .housing-map { height: 340px; }
+  .coordinate-fields { grid-template-columns: 1fr; }
+  .results-bar h2 { font-size: var(--text-xl); }
+}
+#toggleMap { flex: none; white-space: nowrap; }
+@media (max-width: 760px) {
+  .results-bar { align-items: flex-end; }
+  .results-bar h2 { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+}

@@ -3,49 +3,73 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SubletCampus | Find a Roommate</title>
+    <title>SubletCampus | Roommates</title>
+    <meta name="theme-color" content="#18395c">
+    <link rel="icon" href="logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="campus.css">
-    <link rel="stylesheet" href="auth.css">
     <link rel="stylesheet" href="roommates.css">
     <script src="vendor/supabase.js" defer></script>
     <script src="auth-config.js" defer></script>
     <script src="auth.js" defer></script>
+    <script src="notifications.js" defer></script>
     <script src="roommate-helpers.js" defer></script>
+    <script src="profile-extras.js" defer></script>
+    <script src="badge.js" defer></script>
+    <script src="report.js" defer></script>
     <script src="roommates.js" defer></script>
 </head>
 <body data-student-page>
-    <header>
-        <a href="index.html" class="brand"><img src="logo.png" alt="SubletCampus"></a>
-        <nav aria-label="Main navigation">
-            <a href="discovery.html">Find Housing</a>
-            <a href="match.html" aria-current="page">Roommates</a>
-            <a href="account.html">My Account</a>
-            <a href="index.html" data-account>Sign out</a>
-        </nav>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a href="index.html" class="brand" aria-label="SubletCampus home"><img src="logo.png" alt="SubletCampus"></a>
+            <nav class="site-nav" aria-label="Main navigation">
+                <a href="discovery.html">Find housing</a>
+                <a href="match.html" aria-current="page">Roommates</a>
+                <a href="account.html">My account</a>
+                <a href="index.html" class="site-nav__account" data-account>Sign out</a>
+            </nav>
+        </div>
     </header>
     <section id="authLoading" class="auth-loading" role="status">
         <p>Checking your account…</p>
         <noscript>Enable JavaScript to find roommates.</noscript>
     </section>
-    <main data-student-content hidden>
-        <div class="roommate-heading">
+    <main id="main" class="page" data-student-content hidden>
+        <div class="page-head roommate-heading">
             <div>
-                <p class="eyebrow">Share a place. Find your people.</p>
+                <p class="eyebrow">Roommates</p>
                 <h1>Find a roommate</h1>
-                <p class="muted">Compare housing plans and everyday habits with other students.</p>
+                <p class="muted">Compare housing plans and everyday habits with other verified students. Nothing is shared until you publish.</p>
             </div>
             <span id="visibilityState" class="roommate-state" role="status">Loading profile</span>
         </div>
 
-        <div class="roommate-sections" role="group" aria-label="Roommate sections">
+        <section class="match-summary" aria-label="Your roommate summary">
+            <button id="summaryMatches" class="match-summary__item" type="button">
+                <span class="match-summary__value" id="summaryMatchCount">–</span>
+                <span class="match-summary__label">Matches</span>
+            </button>
+            <button id="summaryRequests" class="match-summary__item" type="button">
+                <span class="match-summary__value" id="summaryRequestCount">–</span>
+                <span class="match-summary__label">New requests</span>
+            </button>
+            <button id="summaryProfile" class="match-summary__item match-summary__item--meter" type="button">
+                <span class="match-summary__value"><span id="summaryCompletion">–</span><small>%</small></span>
+                <span class="match-summary__label">Profile complete</span>
+                <span class="completion-bar" aria-hidden="true"><span id="summaryCompletionBar"></span></span>
+            </button>
+        </section>
+
+        <div class="roommate-sections segmented" role="group" aria-label="Roommate sections">
             <button id="profileTab" class="button secondary" type="button" aria-controls="profilePanel" aria-pressed="true">My roommate profile</button>
             <button id="browseTab" class="button secondary" type="button" aria-controls="browsePanel" aria-pressed="false">Find matches</button>
-            <button id="requestsTab" class="button secondary" type="button" aria-controls="requestsPanel" aria-pressed="false">Requests</button>
+            <button id="requestsTab" class="button secondary" type="button" aria-controls="requestsPanel" aria-pressed="false">Requests <span id="requestsTabCount" class="tab-count"></span></button>
         </div>
-        <p id="pageStatus" role="status" aria-live="polite">Loading your saved details…</p>
+        <p id="pageStatus" class="page-status" role="status" aria-live="polite">Loading your saved details…</p>
         <button id="retryProfile" class="button secondary" type="button" hidden>Try loading again</button>
 
         <section id="profilePanel" aria-labelledby="profileHeading">
@@ -53,6 +77,10 @@
                 <h2 id="profileHeading">Your roommate profile</h2>
                 <p>Your university is <strong id="profileUniversity"></strong>, based on your verified email.</p>
                 <p class="muted">Save a private draft, or turn on discovery when you’re ready. You can pause it at any time.</p>
+                <div id="completionList" class="completion-list" hidden>
+                    <p><strong id="completionHeading">Your profile is 0% complete.</strong> Add these to help students get to know you:</p>
+                    <ul id="completionMissing"></ul>
+                </div>
                 <div id="legacyNotice" class="notice" hidden>
                     <p>A housing profile is saved in this browser. You can load its details into this form and review them before saving.</p>
                     <button id="importLegacy" class="button secondary" type="button">Load browser draft</button>
@@ -85,10 +113,43 @@
                             <div><label for="guests">How often do you have guests?</label><select id="guests"></select></div>
                             <div><label for="pets">Pets</label><select id="pets"></select></div>
                         </div>
+                        <div id="extraSection" hidden>
+                            <h3>More about you <span class="optional">Optional</span></h3>
+                            <div class="roommate-fields">
+                                <div id="profilePhoto" class="full photo-field" tabindex="-1">
+                                    <span class="photo-field__label">Profile photo</span>
+                                    <div class="photo-field__row">
+                                        <span id="photoPreview" class="roommate-avatar roommate-avatar--lg" aria-hidden="true">S</span>
+                                        <div class="photo-field__controls">
+                                            <div class="photo-field__buttons">
+                                                <label class="button secondary button-sm file-button" for="photoInput"><svg class="icon icon-sm" aria-hidden="true"><use href="icons.svg#camera"></use></svg><span id="photoButtonLabel">Add a photo</span></label>
+                                                <input id="photoInput" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp">
+                                                <button id="removePhoto" class="text-button" type="button" hidden>Remove photo</button>
+                                            </div>
+                                            <small class="muted">A clear photo of you. JPEG, PNG or WebP under 5 MB. We crop it square and remove location data. Only signed-in students can see it, never anyone you block.</small>
+                                            <p id="photoStatus" class="form-status" role="status"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div><label for="languages">Languages you speak</label><input id="languages" maxlength="200" placeholder="Kazakh, Russian, English" aria-describedby="languagesHint"><small id="languagesHint" class="muted">Separate with commas. Up to 6.</small></div>
+                                <div><label for="nationality">Nationality</label><input id="nationality" maxlength="60"></div>
+                                <div class="full">
+                                    <label for="interests">Interests</label>
+                                    <div class="chip-input" id="interestChips">
+                                        <ul id="interestList" class="habit-chips habit-chips--plain" aria-label="Your interests"></ul>
+                                        <input id="interests" maxlength="30" placeholder="Type an interest and press Enter" aria-describedby="interestsHint">
+                                    </div>
+                                    <small id="interestsHint" class="muted">Up to 5.</small>
+                                </div>
+                                <div><label for="study_habit">Study habits</label><select id="study_habit"><option value="">Not added</option></select></div>
+                                <div><label for="cooking">Cooking</label><select id="cooking"><option value="">Not added</option></select></div>
+                                <div class="full"><label for="looking_for">What I’m looking for in a roommate</label><textarea id="looking_for" maxlength="500" placeholder="For example: someone tidy who is happy to share cooking."></textarea></div>
+                            </div>
+                        </div>
                         <div class="roommate-consent">
                             <label class="roommate-checkbox" for="publishProfile">
                                 <input id="publishProfile" type="checkbox">
-                                <span>Show my roommate profile to other participating students. My display name, university, year, major, introduction and housing preferences will be visible. The separate name and contact fields in My Account are not included.</span>
+                                <span>Show my roommate profile to other participating students. My display name, university, year, major, introduction, housing preferences and anything I add under More about you will be visible. The separate name and contact fields in My Account are not included.</span>
                             </label>
                             <p class="roommate-caption">Connection requests share university email addresses only after acceptance. Pausing discovery hides your profile and stops further contact-email access through this feature.</p>
                         </div>
@@ -104,35 +165,62 @@
             <section id="profilePreview" class="roommate-grid" aria-label="Your shared profile preview" hidden></section>
         </section>
 
-        <section id="browsePanel" aria-labelledby="browseHeading" hidden>
-            <h2 id="browseHeading">Students you might live well with</h2>
-            <p class="muted">Scores compare your saved preferences. They aren’t a prediction or a safety check.</p>
-            <p id="browseNotice" class="notice" hidden></p>
-            <form id="filterForm" class="panel roommate-panel">
-                <div class="roommate-fields">
-                    <div><label for="universityFilter">University</label><select id="universityFilter"><option value="">All universities</option><option>AlmaU</option><option>KIMEP</option><option>KazNU</option><option>Satbayev</option><option>Narxoz</option><option>IITU</option></select></div>
-                    <div><label for="housingFilter">Housing type</label><select id="housingFilter"><option value="">All housing types</option></select></div>
-                    <div><label for="areaFilter">Area</label><input id="areaFilter" maxlength="100" list="areaNames" placeholder="Any area, or exact area name"></div>
-                    <div><label for="scoreFilter">Minimum preference match</label><select id="scoreFilter"><option value="0">Any score</option><option value="50">50%</option><option value="70">70%</option><option value="85">85%</option></select></div>
-                    <div class="full"><label class="roommate-checkbox" for="overlapFilter"><input id="overlapFilter" type="checkbox" checked><span>Only show students whose budget range overlaps mine</span></label></div>
+        <section id="browsePanel" class="match-board" aria-labelledby="browseHeading" hidden>
+            <div class="match-board__head">
+                <div>
+                    <h2 id="browseHeading">Students you might live well with</h2>
+                    <p class="muted">Scores compare your saved preferences. They aren’t a prediction or a safety check.</p>
                 </div>
-                <div class="roommate-actions"><button id="searchMatches" class="button" type="submit" disabled>Find matches</button><button id="resetFilters" class="button secondary" type="button">Reset filters</button></div>
-            </form>
-            <p id="matchStatus" role="status" aria-live="polite"></p>
-            <div id="matchResults" class="roommate-grid"></div>
-            <div id="matchEmpty" class="roommate-empty" hidden><h3>No matches found yet</h3><p>Try broader filters. Another student needs to publish a profile before you can match with them.</p></div>
-            <div class="roommate-pager"><button id="previousMatches" class="button secondary" type="button" disabled>Previous</button><span id="pageNumber"></span><button id="nextMatches" class="button secondary" type="button" disabled>Next</button></div>
+                <div class="segmented match-views" role="group" aria-label="Which matches to show">
+                    <button id="allMatchesView" class="button" type="button" aria-pressed="true">All matches</button>
+                    <button id="shortlistView" class="button" type="button" aria-pressed="false">Shortlisted <span id="shortlistCount" class="tab-count"></span></button>
+                </div>
+            </div>
+            <p id="browseNotice" class="notice" hidden></p>
+            <div class="match-layout">
+                <div id="filterScrim" class="sheet-scrim" hidden></div>
+                <aside id="filterSheet" class="match-filters" aria-labelledby="filterTitle">
+                    <form id="filterForm" class="match-filters__form">
+                        <div class="match-filters__head">
+                            <h3 id="filterTitle"><svg class="icon icon-sm" aria-hidden="true"><use href="icons.svg#sliders-horizontal"></use></svg>Filters</h3>
+                            <button id="closeFilters" class="button secondary button-icon button-sm match-filters__close" type="button" aria-label="Close filters"><svg class="icon" aria-hidden="true"><use href="icons.svg#x"></use></svg></button>
+                        </div>
+                        <div class="match-filters__fields">
+                            <div><label for="universityFilter">University</label><select id="universityFilter"><option value="">All universities</option><option>AlmaU</option><option>KIMEP</option><option>KazNU</option><option>Satbayev</option><option>Narxoz</option><option>IITU</option></select></div>
+                            <div><label for="housingFilter">Housing type</label><select id="housingFilter"><option value="">All housing types</option></select></div>
+                            <div><label for="areaFilter">Area</label><input id="areaFilter" maxlength="100" list="areaNames" placeholder="Any area"></div>
+                            <div><label for="scoreFilter">Minimum match</label><select id="scoreFilter"><option value="0">Any score</option><option value="50">50%</option><option value="70">70%</option><option value="85">85%</option></select></div>
+                            <label class="roommate-checkbox" for="overlapFilter"><input id="overlapFilter" type="checkbox" checked><span>Only budgets that overlap mine</span></label>
+                        </div>
+                        <div class="match-filters__actions"><button id="searchMatches" class="button" type="submit" disabled>Show matches</button><button id="resetFilters" class="button secondary" type="button">Reset</button></div>
+                    </form>
+                </aside>
+                <div class="match-results">
+                    <div class="match-toolbar">
+                        <p id="matchStatus" role="status" aria-live="polite"></p>
+                        <div class="match-toolbar__tools">
+                            <button id="openFilters" class="button secondary button-sm match-toolbar__filters" type="button" aria-controls="filterSheet" aria-expanded="false"><svg class="icon icon-sm" aria-hidden="true"><use href="icons.svg#sliders-horizontal"></use></svg>Filters</button>
+                            <label class="sort-control" for="sortMatches"><svg class="icon icon-sm" aria-hidden="true"><use href="icons.svg#arrow-up-down"></use></svg><span class="sr-only">Sort matches</span>
+                                <select id="sortMatches"><option value="best">Best match</option><option value="newest">Newest profiles</option><option value="move_in">Closest move-in date</option><option value="budget">Lowest budget</option></select>
+                            </label>
+                        </div>
+                    </div>
+                    <div id="matchResults" class="match-list" aria-live="polite"></div>
+                    <div id="matchEmpty" class="empty-state" hidden></div>
+                    <div class="roommate-pager"><button id="previousMatches" class="button secondary" type="button" disabled>Previous</button><span id="pageNumber"></span><button id="nextMatches" class="button secondary" type="button" disabled>Next</button></div>
+                </div>
+            </div>
         </section>
 
         <section id="requestsPanel" aria-labelledby="requestsHeading" hidden>
-            <div class="section-heading"><h2 id="requestsHeading">Connection requests</h2><button id="refreshRequests" class="button secondary" type="button">Refresh requests</button></div>
+            <div class="section-heading"><h2 id="requestsHeading">Connection requests</h2><button id="refreshRequests" class="button secondary button-sm" type="button">Refresh requests</button></div>
             <p class="muted">Accepting a request reveals both students’ university email addresses. Phone numbers and alternative emails are never included.</p>
             <p id="requestStatus" role="status" aria-live="polite"></p>
             <div id="requestList"></div>
-            <details><summary>Blocked students</summary><p class="roommate-caption">Blocking hides both profiles from each other and closes existing requests. Unblocking does not restore a connection.</p><div id="blockedList"></div></details>
+            <details class="blocked-list"><summary>Blocked students</summary><p class="roommate-caption">Blocking hides both profiles from each other and closes existing requests. Unblocking does not restore a connection.</p><div id="blockedList"></div></details>
         </section>
         <datalist id="areaNames"><option value="Bostandyk"><option value="Almaly"><option value="Medeu"><option value="Auezov"><option value="Alatau"><option value="Nauryzbay"><option value="Turksib"><option value="Zhetysu"></datalist>
     </main>
-    <footer>SubletCampus · Education • Housing • Community</footer>
+    <footer class="site-footer"><div class="site-footer__inner"><p>Match scores compare saved preferences. They aren’t a prediction or a safety check.</p><p>SubletCampus · Education · Housing · Community</p></div></footer>
 </body>
 </html>

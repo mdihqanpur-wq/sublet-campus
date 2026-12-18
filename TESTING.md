@@ -77,3 +77,18 @@ The saved demo apartment appears under "Other" rather than its title. Showing th
 - Real email ownership verification and shared roommate matching are not implemented.
 - API results above describe the JSON displayed in the browser. HTTP status codes were not separately recorded.
 - Mobile layouts, other browsers, and security behaviour were outside this testing pass.
+
+## Automated checks
+
+These run without a live Supabase project. Database checks load the real migrations into PGlite (PostgreSQL in Node) with small stand-ins for Supabase Auth and Storage. Page checks load the real HTML and scripts in jsdom with a fake client.
+
+| Command | Covers |
+|---|---|
+| `node --test frontend-checks.cjs map-checks.cjs auth-checks.cjs` | Page structure, map helpers, sign-in rules |
+| `cd backend && node --test auth-checks.cjs admin-checks.cjs` | Housing API access; every admin route refuses students, checks the database before using the service key, and logs failures |
+| `cd tests/roommates && npm ci && npm test` | Matching helpers, roommate database rules, the matches page |
+| `cd tests/platform && npm ci && npm test` | Student listings, profile photos and reports, admin functions, the verified badge, the team page |
+
+The platform database checks include: a student cannot edit or upload into another student's files; blocked students cannot see each other's photo; only the team reads reports; migrations 006 and 007 leave existing rows unchanged; every admin function refuses a normal student; suspended and banned students disappear from matches and listings; the badge cannot be set by a student and pauses after a photo or display name change; and the admin log cannot be changed or deleted, even by the table owner.
+
+Not covered by these checks: the live Supabase project, real email delivery, Supabase Auth's own ban and delete calls, and the 2GIS map, which needs its own key and network access.

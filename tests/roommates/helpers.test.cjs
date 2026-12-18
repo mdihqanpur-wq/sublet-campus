@@ -65,3 +65,70 @@ test('date and money labels use stable display formats', () => {
     assert.equal(helpers.dateLabel(null), 'Not added');
     assert.equal(helpers.money(150000), '150,000 KZT');
 });
+
+function factor(key, score, weight) {
+    return { key, label: key, score, weight, explanation: '' };
+}
+
+test('score bands split at 80 and 60', () => {
+    assert.equal(helpers.scoreBand(92).key, 'strong');
+    assert.equal(helpers.scoreBand(80).key, 'strong');
+    assert.equal(helpers.scoreBand(79).key, 'good');
+    assert.equal(helpers.scoreBand(60).key, 'good');
+    assert.equal(helpers.scoreBand(59).key, 'fair');
+    assert.equal(helpers.scoreBand(null).key, 'fair');
+});
+
+test('shared habits list at most three full agreements by weight', () => {
+    const card = {
+        sleep_schedule: 'early', cleanliness: 'very_tidy', home_environment: 'quiet', smoking: 'non_smoker', pets: 'no_pets',
+        comparison: { factors: [
+            factor('budget', 100, 25), factor('pets', 100, 5), factor('sleep_schedule', 100, 10),
+            factor('cleanliness', 100, 10), factor('home_environment', 50, 10), factor('smoking', 100, 10)
+        ] }
+    };
+    const habits = helpers.sharedHabits(card);
+    assert.equal(habits.length, 3);
+    assert.ok(!habits.includes('Quiet home'));
+    assert.ok(!habits.includes('No pets'));
+});
+
+test('the honest difference names the weakest factor in plain words', () => {
+    const mine = { budget_min: 80000, budget_max: 100000, move_in_date: '2026-09-01', stay_months: 12 };
+    const card = { budget_min: 90000, budget_max: 150000, comparison: { factors: [factor('budget', 40, 25), factor('sleep_schedule', 100, 10)] } };
+    assert.equal(helpers.biggestDifference(card, mine), 'Budget overlaps by only 10,000 KZT.');
+
+    const apart = { budget_min: 120000, budget_max: 150000, comparison: { factors: [factor('budget', 0, 25)] } };
+    assert.match(helpers.biggestDifference(apart, mine), /don't overlap/);
+
+    const late = { move_in_date: '2026-09-21', comparison: { factors: [factor('move_in_date', 50, 15)] } };
+    assert.equal(helpers.biggestDifference(late, mine), 'Move-in dates are 20 days apart.');
+
+    const same = { comparison: { factors: [factor('budget', 100, 25), factor('pets', null, 5)] } };
+    assert.equal(helpers.biggestDifference(same, mine), null);
+});
+
+test('sorting returns a copy in the chosen order', () => {
+    const cards = [
+        { user_id: 'a', budget_min: 90000, move_in_date: '2026-10-01', updated_at: '2026-12-01', comparison: { score: 70 } },
+        { user_id: 'b', budget_min: 60000, move_in_date: '2026-09-03', updated_at: '2026-12-10', comparison: { score: 90 } },
+        { user_id: 'c', budget_min: null, move_in_date: '2026-12-01', updated_at: '2026-11-01', comparison: { score: 50 } }
+    ];
+    const ids = list => list.map(card => card.user_id).join('');
+    assert.equal(ids(helpers.sortMatches(cards, 'best')), 'bac');
+    assert.equal(ids(helpers.sortMatches(cards, 'newest')), 'bac');
+    assert.equal(ids(helpers.sortMatches(cards, 'budget')), 'bac');
+    assert.equal(ids(helpers.sortMatches(cards, 'move_in', { move_in_date: '2026-09-01' })), 'bac');
+    assert.equal(ids(cards), 'abc');
+});
+
+test('completion reports a percent and the missing fields', () => {
+    const full = completeValues();
+    const flat = { ...full.profile, ...full.preferences };
+    assert.deepEqual(helpers.completion(flat), { percent: 100, missing: [] });
+    const partial = helpers.completion({ ...flat, bio: '', move_in_date: null });
+    assert.equal(partial.percent, 78);
+    assert.deepEqual(partial.missing.map(item => item.key), ['bio', 'move_in_date']);
+    const extra = helpers.completion(flat, [{ key: 'photo', label: 'Photo', done: () => false }]);
+    assert.equal(extra.percent, 90);
+});

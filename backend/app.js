@@ -1,12 +1,13 @@
 'use strict';
 const express = require('express');
+const { createAdminRouter } = require('./admin');
 
-function createApp({ createClient, url, key }) {
+function createApp({ createClient, url, key, serviceKey }) {
   const app = express();
   app.use(express.json({ limit: '16kb' }));
   app.use((req, res, next) => {
     res.set('Access-Control-Allow-Origin', '*');
-    res.set('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     res.set('Access-Control-Allow-Headers', 'Content-Type, apikey, Authorization');
     if (req.method === 'OPTIONS') return res.sendStatus(204);
     next();
@@ -45,6 +46,7 @@ function createApp({ createClient, url, key }) {
       res.status(503).json({ status: 'error', message: 'Housing is temporarily unavailable. Try again shortly.' });
     }
   });
+  app.use('/api/admin', createAdminRouter({ createClient, url, key, serviceKey }));
   return app;
 }
 module.exports = { createApp };

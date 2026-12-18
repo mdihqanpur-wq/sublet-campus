@@ -3,60 +3,148 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SubletCampus | My Account</title>
+  <meta name="theme-color" content="#18395c">
+  <title>SubletCampus | My account</title>
+  <link rel="icon" href="logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="campus.css">
-  <link rel="stylesheet" href="auth.css">
+  <link rel="stylesheet" href="account.css">
   <script src="vendor/supabase.js" defer></script>
   <script src="auth-config.js" defer></script>
   <script src="auth.js" defer></script>
+  <script src="notifications.js" defer></script>
+  <script src="roommate-helpers.js" defer></script>
+  <script src="profile-extras.js" defer></script>
+  <script src="badge.js" defer></script>
   <script src="account.js" defer></script>
 </head>
 <body data-student-page>
-  <header>
-    <a href="index.html" class="brand"><img src="logo.png" alt="SubletCampus"></a>
-    <nav aria-label="Main navigation">
-      <a href="discovery.html">Find Housing</a>
-      <a href="match.html">Roommates</a>
-      <a href="account.html">My Account</a>
-      <a href="index.html" data-account>Sign out</a>
-    </nav>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a href="index.html" class="brand" aria-label="SubletCampus home"><img src="logo.png" alt="SubletCampus"></a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="discovery.html">Find housing</a>
+        <a href="match.html">Roommates</a>
+        <a href="account.html" aria-current="page">My account</a>
+        <a href="index.html" class="site-nav__account" data-account>Sign out</a>
+      </nav>
+    </div>
   </header>
   <section id="authLoading" class="auth-loading" role="status"><p>Checking your account…</p><noscript>Enable JavaScript to open your account.</noscript></section>
-  <main data-student-content hidden class="account-layout">
-    <p class="eyebrow">Your student account</p><h1>Make yourself at home.</h1>
-    <p><strong id="accountEmail"></strong> · <span id="accountUniversity"></span></p>
-    <p id="accountNotice" class="notice" role="status">Loading your details…</p>
-    <section class="panel" aria-labelledby="profileTitle">
-      <h2 id="profileTitle">About you</h2>
-      <form id="cloudProfileForm">
-        <div class="account-fields">
-          <div><label for="first_name">First name</label><input id="first_name" autocomplete="given-name" maxlength="60" required></div>
-          <div><label for="last_name">Last name</label><input id="last_name" autocomplete="family-name" maxlength="60" required></div>
-          <div><label for="display_name">Display name</label><input id="display_name" autocomplete="nickname" maxlength="60" required></div>
-          <div><label for="major">Major / field of study</label><input id="major" maxlength="100"></div>
-          <div><label for="year_of_study">Year of study</label><select id="year_of_study"><option value="">Choose later</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
-          <div class="full"><label for="bio">A little about you</label><textarea id="bio" maxlength="500"></textarea></div>
-        </div>
-        <div class="card-actions"><button id="profileSave" class="button" type="submit" disabled>Save account details</button></div>
-        <p id="profileStatus" role="status"></p>
-      </form>
-    </section>
-    <section class="panel" aria-labelledby="contactTitle">
-      <h2 id="contactTitle">Private contact details</h2>
-      <p class="muted">Both fields are optional. They aren’t verified and can’t be used to sign in or recover your account yet.</p>
-      <form id="contactForm">
-        <div class="account-fields">
-          <div><label for="phone">Phone number</label><input id="phone" type="tel" autocomplete="tel" maxlength="16" placeholder="+77001234567" pattern="\+[1-9][0-9]{6,14}"></div>
-          <div><label for="alternate_email">Alternative email</label><input id="alternate_email" type="email" autocomplete="email" maxlength="254"></div>
-        </div>
-        <div class="card-actions"><button id="contactSave" class="button" type="submit" disabled>Save contact details</button></div>
-        <p id="contactStatus" role="status"></p>
-      </form>
-    </section>
-    <div class="card-actions"><a href="discovery.html" class="button">Continue to housing</a><a href="match.html" class="button secondary">Roommates</a></div>
+  <main id="main" class="page account-layout" data-student-content hidden>
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Your student account</p>
+        <h1>Make yourself at home.</h1>
+        <p id="accountNotice" class="muted" role="status">Loading your details…</p>
+      </div>
+    </div>
+
+    <div class="account-grid">
+      <aside class="account-summary" aria-label="Account summary">
+        <section class="panel account-card">
+          <h2 class="account-card__title">Signed in as</h2>
+          <p class="account-email"><strong id="accountEmail"></strong></p>
+          <p class="account-uni"><svg class="icon icon-sm" aria-hidden="true"><use href="icons.svg#graduation-cap"></use></svg><span id="accountUniversity"></span></p>
+          <p class="badge badge-verified"><svg class="icon icon-sm" aria-hidden="true"><use href="icons.svg#shield-check"></use></svg>University email verified</p>
+        </section>
+
+        <section id="completionPanel" class="panel account-card completion-card" aria-labelledby="completionTitle" hidden>
+          <h2 id="completionTitle" class="account-card__title">Profile completion</h2>
+          <p class="completion-card__value"><span id="completionPercent">0</span><small>%</small></p>
+          <div class="completion-bar" aria-hidden="true"><span id="completionBar"></span></div>
+          <p id="completionDone" class="muted" hidden>Everything is filled in. Nice work.</p>
+          <ul id="completionMissing" class="completion-card__list" aria-label="Missing details"></ul>
+        </section>
+
+        <section id="verificationPanel" class="panel account-card verification-card" aria-labelledby="verificationTitle" hidden>
+          <h2 id="verificationTitle" class="account-card__title">Verified badge</h2>
+          <p id="verificationState" class="verification-card__state"></p>
+          <ul id="verificationMissing" class="completion-card__list" aria-label="Still needed for the badge"></ul>
+          <button id="requestVerification" class="button button-sm" type="button" hidden>Request verification</button>
+          <p id="verificationStatus" class="muted" role="status"></p>
+        </section>
+
+        <nav class="panel account-links" aria-label="Your SubletCampus">
+          <a href="discovery.html?view=mine"><svg class="icon" aria-hidden="true"><use href="icons.svg#house"></use></svg><span><strong>My listings</strong><small>Rooms you have posted, drafts included</small></span><svg class="icon icon-sm chev" aria-hidden="true"><use href="icons.svg#chevron-right"></use></svg></a>
+          <a href="discovery.html#savedHeading"><svg class="icon" aria-hidden="true"><use href="icons.svg#bookmark"></use></svg><span><strong>Saved housing</strong><small>Your shortlist, kept in this browser</small></span><svg class="icon icon-sm chev" aria-hidden="true"><use href="icons.svg#chevron-right"></use></svg></a>
+          <a href="match.html"><svg class="icon" aria-hidden="true"><use href="icons.svg#users"></use></svg><span><strong>Roommate profile</strong><small id="discoveryState">Discovery status loading</small></span><svg class="icon icon-sm chev" aria-hidden="true"><use href="icons.svg#chevron-right"></use></svg></a>
+        </nav>
+
+        <section class="panel account-card" aria-labelledby="securityTitle">
+          <h2 id="securityTitle" class="account-card__title">Security</h2>
+          <p class="muted">You sign in with a one-time code sent to your university email. There’s no password to store or reset.</p>
+          <a href="index.html" class="button secondary wide" data-account><svg class="icon" aria-hidden="true"><use href="icons.svg#log-out"></use></svg>Sign out</a>
+        </section>
+      </aside>
+
+      <div class="account-forms">
+        <section id="nextStep" class="panel next-step" aria-labelledby="nextStepTitle" tabindex="-1" hidden>
+          <p class="eyebrow">You’re set up</p>
+          <h2 id="nextStepTitle">What would you like to do next?</h2>
+          <div class="next-step__choices">
+            <a class="next-step__choice" href="discovery.html?post=1">
+              <svg class="icon icon-lg" aria-hidden="true"><use href="icons.svg#house"></use></svg>
+              <span><strong>Post a room</strong><small>Subletting your place? Add photos, rent and dates. Drafts stay private until you publish.</small></span>
+              <svg class="icon icon-sm chev" aria-hidden="true"><use href="icons.svg#arrow-right"></use></svg>
+            </a>
+            <a class="next-step__choice" href="match.html">
+              <svg class="icon icon-lg" aria-hidden="true"><use href="icons.svg#users"></use></svg>
+              <span><strong>Set up a roommate profile</strong><small>Share your budget and habits, then see students you would live well with.</small></span>
+              <svg class="icon icon-sm chev" aria-hidden="true"><use href="icons.svg#arrow-right"></use></svg>
+            </a>
+          </div>
+        </section>
+
+        <section id="profilePhoto" class="panel photo-panel" aria-labelledby="photoTitle" tabindex="-1" hidden>
+          <h2 id="photoTitle">Profile photo <span class="optional">Optional</span></h2>
+          <div class="photo-field__row">
+            <span id="photoPreview" class="roommate-avatar roommate-avatar--lg" aria-hidden="true">S</span>
+            <div class="photo-field__controls">
+              <div class="photo-field__buttons">
+                <label class="button secondary button-sm file-button" for="photoInput"><svg class="icon icon-sm" aria-hidden="true"><use href="icons.svg#camera"></use></svg><span id="photoButtonLabel">Add a photo</span></label>
+                <input id="photoInput" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp">
+                <button id="removePhoto" class="text-button" type="button" hidden>Remove photo</button>
+              </div>
+              <small class="muted">Shown on your roommate profile and your listings. JPEG, PNG or WebP under 5 MB. We crop it square and remove location data. Only signed-in students can see it, never anyone you block. Without a photo, students see your initial.</small>
+              <p id="photoStatus" class="form-status" role="status"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="profileTitle">
+          <h2 id="profileTitle">About you</h2>
+          <p class="panel-lede">Your first and last name stay private. Your display name, major, year and introduction appear only on a roommate profile you choose to publish.</p>
+          <form id="cloudProfileForm">
+            <div class="field-grid">
+              <div><label for="first_name">First name</label><input id="first_name" autocomplete="given-name" maxlength="60" required></div>
+              <div><label for="last_name">Last name</label><input id="last_name" autocomplete="family-name" maxlength="60" required></div>
+              <div><label for="display_name">Display name</label><input id="display_name" autocomplete="nickname" maxlength="60" required></div>
+              <div><label for="year_of_study">Year of study</label><select id="year_of_study"><option value="">Choose later</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+              <div class="full"><label for="major">Major / field of study</label><input id="major" maxlength="100"></div>
+              <div class="full"><label for="bio">A little about you</label><textarea id="bio" maxlength="500"></textarea><span class="hint">Up to 500 characters.</span></div>
+            </div>
+            <div class="form-footer"><p id="profileStatus" class="form-status" role="status"></p><button id="profileSave" class="button" type="submit" disabled>Save account details</button></div>
+          </form>
+        </section>
+
+        <section class="panel" aria-labelledby="contactTitle">
+          <h2 id="contactTitle">Private contact details</h2>
+          <p class="panel-lede">Both fields are optional and never shared with other students. They aren’t verified and can’t be used to sign in or recover your account yet.</p>
+          <form id="contactForm">
+            <div class="field-grid">
+              <div><label for="phone">Phone number</label><input id="phone" type="tel" autocomplete="tel" maxlength="16" placeholder="+77001234567" pattern="\+[1-9][0-9]{6,14}" aria-describedby="phoneHint"><span id="phoneHint" class="hint">International format, no spaces.</span></div>
+              <div><label for="alternate_email">Alternative email</label><input id="alternate_email" type="email" autocomplete="email" maxlength="254"></div>
+            </div>
+            <div class="form-footer"><p id="contactStatus" class="form-status" role="status"></p><button id="contactSave" class="button" type="submit" disabled>Save contact details</button></div>
+          </form>
+        </section>
+      </div>
+    </div>
   </main>
-  <footer>SubletCampus · Education • Housing • Community</footer>
-</body></html>
+  <footer class="site-footer"><div class="site-footer__inner"><p>SubletCampus · Education · Housing · Community</p><p><a href="index.html#privacy">How we handle your details</a></p></div></footer>
+</body>
+</html>

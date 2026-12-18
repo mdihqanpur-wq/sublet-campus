@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#18395c">
+  <title>SubletCampus | Team</title>
+  <link rel="icon" href="logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="campus.css">
+  <link rel="stylesheet" href="admin.css">
+  <script src="vendor/supabase.js" defer></script>
+  <script src="auth-config.js" defer></script>
+  <script src="admin-config.js" defer></script>
+  <script src="auth.js" defer></script>
+  <script src="badge.js" defer></script>
+  <script src="admin.js" defer></script>
+</head>
+<body data-student-page class="admin-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a href="index.html" class="brand" aria-label="SubletCampus home"><img src="logo.png" alt="SubletCampus"></a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <span class="admin-tag">Team</span>
+        <a href="index.html" class="site-nav__account" data-account>Sign out</a>
+      </nav>
+    </div>
+  </header>
+  <section id="authLoading" class="auth-loading" role="status"><p>Checking team access…</p><noscript>Enable JavaScript to open this page.</noscript></section>
+
+  <main id="main" class="page admin-layout" hidden>
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">SubletCampus team</p>
+        <h1>Moderation</h1>
+        <p class="muted">Every action here is written to the log with your name and reason.</p>
+      </div>
+    </div>
+
+    <nav class="admin-tabs segmented" aria-label="Team sections">
+      <button class="button secondary" type="button" data-screen="overview" aria-pressed="true">Overview</button>
+      <button class="button secondary" type="button" data-screen="users" aria-pressed="false">Users</button>
+      <button class="button secondary" type="button" data-screen="listings" aria-pressed="false">Listings</button>
+      <button class="button secondary" type="button" data-screen="reports" aria-pressed="false">Reports <span class="tab-count" data-count="reports"></span></button>
+      <button class="button secondary" type="button" data-screen="verification" aria-pressed="false">Verification <span class="tab-count" data-count="verification"></span></button>
+      <button class="button secondary" type="button" data-screen="log" aria-pressed="false">Log</button>
+    </nav>
+    <p id="adminStatus" class="page-status" role="status" aria-live="polite"></p>
+
+    <section id="screen-overview" class="admin-screen" aria-labelledby="overviewTitle">
+      <h2 id="overviewTitle" class="sr-only">Overview</h2>
+      <div id="overviewStats" class="admin-stats"></div>
+    </section>
+
+    <section id="screen-users" class="admin-screen" aria-labelledby="usersTitle" hidden>
+      <h2 id="usersTitle" class="sr-only">Users</h2>
+      <form id="userSearch" class="admin-filters" role="search">
+        <div class="field">
+          <label for="userQuery">Search</label>
+          <input id="userQuery" type="search" placeholder="Name, email or university" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="userStatus">Status</label>
+          <select id="userStatus">
+            <option value="all">Everyone</option>
+            <option value="active">Active</option>
+            <option value="suspended">Suspended</option>
+            <option value="banned">Banned</option>
+            <option value="verified">Verified</option>
+            <option value="pending_verification">Waiting for verification</option>
+          </select>
+        </div>
+        <button class="button" type="submit">Search</button>
+      </form>
+      <div id="userList" class="admin-list"></div>
+      <div class="admin-pager">
+        <button id="usersPrevious" class="button secondary button-sm" type="button" disabled>Previous</button>
+        <button id="usersNext" class="button secondary button-sm" type="button" disabled>Next</button>
+      </div>
+    </section>
+
+    <section id="screen-user" class="admin-screen" aria-labelledby="userTitle" hidden>
+      <button id="backToUsers" class="button button-ghost button-sm" type="button">Back to users</button>
+      <div id="userDetail"></div>
+    </section>
+
+    <section id="screen-listings" class="admin-screen" aria-labelledby="listingsTitle" hidden>
+      <h2 id="listingsTitle" class="sr-only">Listings</h2>
+      <form id="listingSearch" class="admin-filters" role="search">
+        <div class="field">
+          <label for="listingQuery">Search</label>
+          <input id="listingQuery" type="search" placeholder="Title, area or poster" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="listingStatus">Status</label>
+          <select id="listingStatus">
+            <option value="all">All</option>
+            <option value="published">Published</option>
+            <option value="paused">Paused</option>
+            <option value="taken">Taken</option>
+            <option value="draft">Draft</option>
+          </select>
+        </div>
+        <button class="button" type="submit">Search</button>
+      </form>
+      <div id="listingList" class="admin-list"></div>
+    </section>
+
+    <section id="screen-reports" class="admin-screen" aria-labelledby="reportsTitle" hidden>
+      <h2 id="reportsTitle" class="sr-only">Reports</h2>
+      <div class="admin-filters admin-filters--inline segmented" role="group" aria-label="Report status">
+        <button class="button secondary" type="button" data-report-filter="open" aria-pressed="true">Open</button>
+        <button class="button secondary" type="button" data-report-filter="resolved" aria-pressed="false">Resolved</button>
+        <button class="button secondary" type="button" data-report-filter="all" aria-pressed="false">All</button>
+      </div>
+      <div id="reportList" class="admin-list"></div>
+    </section>
+
+    <section id="screen-verification" class="admin-screen" aria-labelledby="verificationTitle" hidden>
+      <h2 id="verificationTitle" class="sr-only">Verification queue</h2>
+      <div id="verificationList" class="admin-list"></div>
+    </section>
+
+    <section id="screen-log" class="admin-screen" aria-labelledby="logTitle" hidden>
+      <h2 id="logTitle" class="sr-only">Log</h2>
+      <form id="logSearch" class="admin-filters" role="search">
+        <div class="field">
+          <label for="logQuery">Search the log</label>
+          <input id="logQuery" type="search" placeholder="Action, reason, admin or student" autocomplete="off">
+        </div>
+        <button class="button" type="submit">Search</button>
+      </form>
+      <div id="logList" class="admin-log"></div>
+    </section>
+  </main>
+
+  <dialog id="actionDialog" class="campus-dialog admin-dialog" aria-labelledby="actionTitle">
+    <form id="actionForm" method="dialog" novalidate>
+      <h2 id="actionTitle"></h2>
+      <p id="actionText" class="muted"></p>
+      <fieldset id="suspendFields" class="admin-suspend" hidden>
+        <legend>Suspend for</legend>
+        <label class="admin-choice"><input type="radio" name="suspendFor" value="1" checked> 1 day</label>
+        <label class="admin-choice"><input type="radio" name="suspendFor" value="7"> 7 days</label>
+        <label class="admin-choice"><input type="radio" name="suspendFor" value="30"> 30 days</label>
+        <label class="admin-choice"><input type="radio" name="suspendFor" value="custom"> Until a date</label>
+        <input id="suspendUntil" type="date" aria-label="Suspended until" hidden>
+      </fieldset>
+      <div id="confirmField" class="field" hidden>
+        <label for="confirmEmail">Type <strong id="confirmTarget"></strong> to confirm</label>
+        <input id="confirmEmail" type="text" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="actionReason" id="actionReasonLabel">Reason</label>
+        <textarea id="actionReason" rows="3" maxlength="1000"></textarea>
+        <p id="actionHint" class="field-hint">Saved in the log. Students see it when the action sends them a notice.</p>
+      </div>
+      <p id="actionError" class="field-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="actionCancel" class="button secondary" type="button">Cancel</button>
+        <button id="actionConfirm" class="button" type="submit">Confirm</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

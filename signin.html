@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#18395c">
+  <title>SubletCampus | Sign in</title>
+  <link rel="icon" href="logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="campus.css">
+  <link rel="stylesheet" href="auth.css">
+  <script src="vendor/supabase.js" defer></script>
+  <script src="auth-config.js" defer></script>
+  <script src="auth.js" defer></script>
+  <script src="gateway.js" defer></script>
+</head>
+<body class="auth-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a href="index.html" class="brand" aria-label="SubletCampus home"><img src="logo.png" alt="SubletCampus"></a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="discovery.html">Find housing</a>
+        <a href="match.html">Roommates</a>
+        <a href="account.html">My account</a>
+        <a href="signin.html" class="site-nav__account" aria-current="page">Sign in</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="gateway">
+    <section class="gateway-intro" aria-labelledby="introTitle">
+      <p class="eyebrow">Student access</p>
+      <h1 id="introTitle">One code to your university inbox. No password.</h1>
+      <ul class="gateway-facts">
+        <li><svg class="icon" aria-hidden="true"><use href="icons.svg#graduation-cap"></use></svg><span>Accounts are for students with an approved university email.</span></li>
+        <li><svg class="icon" aria-hidden="true"><use href="icons.svg#lock"></use></svg><span>Your name and contact details stay private. Roommate profiles appear only when you turn on discovery.</span></li>
+        <li><svg class="icon" aria-hidden="true"><use href="icons.svg#bookmark"></use></svg><span>Sample properties are labelled. Your housing shortlist stays in this browser.</span></li>
+      </ul>
+    </section>
+
+    <section class="panel auth-panel" aria-labelledby="gatewayTitle">
+      <div id="gatewayForms">
+        <div class="auth-tabs segmented" id="authTabs" role="group" aria-label="Account options">
+          <button type="button" class="button secondary" id="loginTab" aria-pressed="true">Sign in</button>
+          <button type="button" class="button secondary" id="signupTab" aria-pressed="false">Create account</button>
+        </div>
+        <h2 id="gatewayTitle">Welcome back</h2>
+        <p class="auth-step" id="authStep">Step 1 of 2 · Your university email</p>
+        <form id="loginForm" novalidate>
+          <div id="nameFields" class="field-grid auth-names" hidden>
+            <div><label for="firstName">First name</label><input id="firstName" autocomplete="given-name" maxlength="60"></div>
+            <div><label for="lastName">Last name</label><input id="lastName" autocomplete="family-name" maxlength="60"></div>
+          </div>
+          <label for="emailInput">University email</label>
+          <div class="input-icon">
+            <svg class="icon" aria-hidden="true"><use href="icons.svg#mail"></use></svg>
+            <input type="email" id="emailInput" name="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="yourname@almau.edu.kz" aria-describedby="emailError emailNote" required>
+          </div>
+          <button class="button button-lg wide" id="loginButton" type="submit">Send verification code</button>
+        </form>
+        <form id="codeForm" hidden novalidate>
+          <p class="code-destination">Enter the six-digit code sent to <strong id="codeDestination"></strong>.</p>
+          <label for="otpInput">Verification code</label>
+          <input id="otpInput" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-describedby="deliveryNote emailError">
+          <button id="verifyButton" class="button button-lg wide" type="submit">Verify and continue</button>
+          <p id="deliveryNote" class="hint" role="status"></p>
+          <div class="code-actions">
+            <button id="resendCode" class="text-button" type="button" disabled>Resend code</button>
+            <button id="changeEmail" class="text-button" type="button">Use a different email</button>
+          </div>
+        </form>
+        <p id="emailError" class="field-error" role="status"></p>
+        <p id="emailNote" class="hint">We’ll send a one-time code to your university inbox. Codes expire, so use the most recent email.</p>
+        <p id="connectionNote" class="notice notice-danger" hidden>Your previous sign-in could not be checked. You can try signing in again.</p>
+        <details class="auth-domains"><summary>Supported university domains</summary><p id="supportedDomains"></p></details>
+      </div>
+      <div id="existingAccount" hidden>
+        <p class="badge badge-verified"><svg class="icon icon-sm" aria-hidden="true"><use href="icons.svg#check"></use></svg>Signed in</p>
+        <h2 class="auth-signed-title">You’re signed in as <strong id="signedInEmail"></strong>.</h2>
+        <div class="button-row"><a class="button" id="continueHousing" href="discovery.html">Find housing</a><a class="button secondary" href="account.html">My account</a></div>
+        <button class="text-button" id="signOutHere" type="button">Sign out</button>
+      </div>
+      <noscript><p>Enable JavaScript to sign in to SubletCampus.</p></noscript>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="site-footer__inner"><p>SubletCampus · Education · Housing · Community</p><p><a href="index.html#privacy">How we handle your details</a></p></div></footer>
+</body>
+</html>

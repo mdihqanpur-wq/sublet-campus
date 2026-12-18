@@ -3,73 +3,222 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SubletCampus | Student Gateway</title>
+  <meta name="description" content="Student housing and roommate discovery for universities in Almaty. Search rooms near your campus and connect with verified students.">
+  <meta name="theme-color" content="#18395c">
+  <title>SubletCampus | Student housing in Almaty</title>
+  <link rel="icon" href="logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="campus.css">
-  <link rel="stylesheet" href="auth.css">
+  <link rel="stylesheet" href="home.css">
   <script src="vendor/supabase.js" defer></script>
   <script src="auth-config.js" defer></script>
   <script src="auth.js" defer></script>
-  <script src="gateway.js" defer></script>
+  <script src="home.js" defer></script>
 </head>
 <body>
-  <header>
-    <a href="index.html" class="brand"><img src="logo.png" alt="SubletCampus"></a>
-    <nav aria-label="Main navigation">
-      <a href="discovery.html">Find Housing</a>
-      <a href="match.html">Roommates</a>
-      <a href="account.html">My Account</a>
-      <a href="index.html" aria-current="page">Sign in</a>
-    </nav>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a href="index.html" class="brand" aria-label="SubletCampus home"><img src="logo.png" alt="SubletCampus"></a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="discovery.html">Find housing</a>
+        <a href="match.html">Roommates</a>
+        <a href="account.html">My account</a>
+        <a href="signin.html" class="site-nav__account" id="homeAccountLink">Sign in</a>
+      </nav>
+    </div>
   </header>
-  <main class="gateway">
-    <section class="hero" aria-labelledby="introTitle">
-      <p class="eyebrow">A place for student life</p>
-      <h1 id="introTitle">Find your space in Almaty.</h1>
-      <p>Explore rooms near campus and keep your housing plans in one place.</p>
-      <ul><li>Sign in with your university email</li><li>Compare housing and explore the map</li><li>Keep your account details private</li></ul>
-      <p>Sample properties are labelled. Roommate profiles are shared only when you turn on discovery. Housing shortlists stay in your browser.</p>
-    </section>
-    <section class="panel auth-panel" aria-labelledby="gatewayTitle">
-      <h2 id="gatewayTitle">Welcome back</h2>
-      <div id="gatewayForms">
-        <div class="auth-tabs" id="authTabs" aria-label="Account options">
-          <button type="button" class="button secondary" id="loginTab" aria-pressed="true">Sign in</button>
-          <button type="button" class="button secondary" id="signupTab" aria-pressed="false">Create account</button>
+
+  <main id="main">
+    <section class="home-hero" aria-labelledby="heroTitle">
+      <div class="home-hero__inner">
+        <div class="home-hero__copy">
+          <p class="eyebrow">Student housing · Almaty</p>
+          <h1 id="heroTitle" class="display">Find your place.<br><em>Find your people.</em></h1>
+          <p class="lede">Discover student accommodation near your campus and connect with people who make Almaty feel like home.</p>
+
+          <form class="search-card" action="discovery.html" method="get" role="search" aria-label="Search housing">
+            <div class="search-card__field">
+              <label for="homeCampus">Campus</label>
+              <select id="homeCampus" name="university">
+                <option value="All">Any campus</option>
+                <option value="AlmaU">AlmaU</option>
+                <option value="KIMEP">KIMEP</option>
+                <option value="KazNU">KazNU</option>
+                <option value="Satbayev">Satbayev</option>
+                <option value="Narxoz">Narxoz</option>
+                <option value="IITU">IITU</option>
+              </select>
+            </div>
+            <div class="search-card__field">
+              <label for="homeType">Room type</label>
+              <select id="homeType" name="type">
+                <option value="All">Any type</option>
+                <option value="Studio">Private studio</option>
+                <option value="Shared">Shared apartment</option>
+                <option value="Flat">Flat / apartment</option>
+                <option value="Dormitory">Dormitory bed</option>
+              </select>
+            </div>
+            <div class="search-card__field search-card__field--grow">
+              <label for="homeQuery">Area or keyword</label>
+              <input id="homeQuery" name="q" type="search" maxlength="80" placeholder="e.g. metro, Abay Ave" autocomplete="off">
+            </div>
+            <button class="button button-accent button-lg" type="submit">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#search"></use></svg>Search housing
+            </button>
+          </form>
+          <p class="search-note" id="searchNote">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="icons.svg#lock"></use></svg>
+            <span>Listings open after you sign in with your university email.</span>
+          </p>
         </div>
-        <form id="loginForm" novalidate>
-          <div id="nameFields" hidden>
-            <label for="firstName">First name</label><input id="firstName" autocomplete="given-name" maxlength="60">
-            <label for="lastName">Last name</label><input id="lastName" autocomplete="family-name" maxlength="60">
+
+        <figure class="home-hero__media">
+          <img id="heroPhoto" src="images/rooms/home-hero.jpg" alt="" width="1600" height="900" fetchpriority="high">
+          <figcaption>Illustrative photo. Listings carry their own photos, and samples are labelled.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="home-section" aria-labelledby="campusTitle">
+      <div class="home-section__inner">
+        <div class="home-section__head">
+          <p class="eyebrow">Start from your campus</p>
+          <h2 id="campusTitle" class="section-title">Six universities, one search.</h2>
+          <p class="muted">Pick your university to see rooms filtered for it. You sign in with the university email shown.</p>
+        </div>
+        <ul class="campus-list">
+          <li><a href="discovery.html?university=AlmaU"><span class="campus-list__abbr">AlmaU</span><span class="campus-list__name">Almaty Management University</span><span class="campus-list__domain">@almau.edu.kz</span><svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-right"></use></svg></a></li>
+          <li><a href="discovery.html?university=KIMEP"><span class="campus-list__abbr">KIMEP</span><span class="campus-list__name">KIMEP University</span><span class="campus-list__domain">@kimep.kz</span><svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-right"></use></svg></a></li>
+          <li><a href="discovery.html?university=KazNU"><span class="campus-list__abbr">KazNU</span><span class="campus-list__name">Al-Farabi Kazakh National University</span><span class="campus-list__domain">@kaznu.kz · @kaznu.edu.kz</span><svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-right"></use></svg></a></li>
+          <li><a href="discovery.html?university=Satbayev"><span class="campus-list__abbr">Satbayev</span><span class="campus-list__name">Satbayev University</span><span class="campus-list__domain">@satbayev.university</span><svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-right"></use></svg></a></li>
+          <li><a href="discovery.html?university=Narxoz"><span class="campus-list__abbr">Narxoz</span><span class="campus-list__name">Narxoz University</span><span class="campus-list__domain">@narxoz.kz</span><svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-right"></use></svg></a></li>
+          <li><a href="discovery.html?university=IITU"><span class="campus-list__abbr">IITU</span><span class="campus-list__name">International IT University</span><span class="campus-list__domain">@iitu.edu.kz</span><svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-right"></use></svg></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="home-section home-section--rule" id="how-it-works" aria-labelledby="howTitle">
+      <div class="home-section__inner">
+        <div class="home-section__head">
+          <p class="eyebrow">How it works</p>
+          <h2 id="howTitle" class="section-title">From inbox to shortlist in three steps.</h2>
+        </div>
+        <ol class="steps">
+          <li>
+            <span class="steps__num" aria-hidden="true">01</span>
+            <h3>Verify your university email</h3>
+            <p>We send a six-digit code to your university inbox. No password to remember, and personal email addresses aren’t accepted.</p>
+          </li>
+          <li>
+            <span class="steps__num" aria-hidden="true">02</span>
+            <h3>Search, compare and save</h3>
+            <p>Filter rooms by campus, type and price, check them on the 2GIS map of Almaty, and keep a shortlist of the ones you like.</p>
+          </li>
+          <li>
+            <span class="steps__num" aria-hidden="true">03</span>
+            <h3>Find someone to share with</h3>
+            <p>Publish a roommate profile when you’re ready. Send a request, and university emails are shared only after it’s accepted.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="home-roommates" aria-labelledby="roommateTitle">
+      <div class="home-section__inner home-roommates__inner">
+        <div class="home-roommates__copy">
+          <p class="eyebrow">Roommates</p>
+          <h2 id="roommateTitle" class="section-title">Live with someone whose week looks like yours.</h2>
+          <p>Roommate profiles compare housing plans and everyday habits, not photos. Each match shows a score and a plain breakdown of where you line up and where you don’t.</p>
+          <p class="muted">The score compares saved preferences. It isn’t a prediction or a safety check.</p>
+          <a class="button button-accent" href="match.html">Set up a roommate profile<svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-right"></use></svg></a>
+        </div>
+        <figure class="weights" aria-labelledby="weightsCaption">
+          <figcaption id="weightsCaption">
+            <span>What a match score weighs</span>
+            <span class="weights__total">Total 100%</span>
+          </figcaption>
+          <dl>
+            <div style="--w:25"><dt>Monthly budget</dt><dd>25%</dd></div>
+            <div style="--w:15"><dt>Move-in date</dt><dd>15%</dd></div>
+            <div style="--w:10"><dt>Length of stay</dt><dd>10%</dd></div>
+            <div style="--w:10"><dt>Sleep schedule</dt><dd>10%</dd></div>
+            <div style="--w:10"><dt>Cleanliness</dt><dd>10%</dd></div>
+            <div style="--w:10"><dt>Home environment</dt><dd>10%</dd></div>
+            <div style="--w:10"><dt>Smoking</dt><dd>10%</dd></div>
+            <div style="--w:5"><dt>Guests</dt><dd>5%</dd></div>
+            <div style="--w:5"><dt>Pets</dt><dd>5%</dd></div>
+          </dl>
+        </figure>
+      </div>
+    </section>
+
+    <section class="home-section" id="privacy" aria-labelledby="privacyTitle">
+      <div class="home-section__inner">
+        <div class="home-section__head">
+          <p class="eyebrow">Trust and privacy</p>
+          <h2 id="privacyTitle" class="section-title">You decide what other students see.</h2>
+        </div>
+        <div class="privacy-grid">
+          <div class="privacy-col">
+            <h3><svg class="icon" aria-hidden="true"><use href="icons.svg#users"></use></svg>Shared when you publish a roommate profile</h3>
+            <ul class="check-list">
+              <li>Display name, university and year of study</li>
+              <li>Major and a short introduction you write</li>
+              <li>Budget range, move-in date and preferred area</li>
+              <li>Everyday habits such as sleep and cleanliness</li>
+            </ul>
           </div>
-          <label for="emailInput">University email</label>
-          <input type="email" id="emailInput" name="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="yourname@almau.edu.kz" aria-describedby="emailError emailNote" required>
-          <button class="button wide" id="loginButton" type="submit">Send verification code</button>
-        </form>
-        <form id="codeForm" hidden novalidate>
-          <p>Enter the code sent to <strong id="codeDestination"></strong>.</p>
-          <label for="otpInput">Verification code</label>
-          <input id="otpInput" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-describedby="deliveryNote">
-          <button id="verifyButton" class="button wide" type="submit">Verify and continue</button>
-          <p id="deliveryNote" class="muted" role="status"></p>
-          <button id="resendCode" class="text-button" type="button" disabled>Resend code</button><br>
-          <button id="changeEmail" class="text-button" type="button">Use a different email</button>
-        </form>
-        <p id="emailError" class="field-error" role="status"></p>
-        <p id="emailNote" class="notice">We’ll send a one-time code to your university inbox. No password needed.</p>
-        <p id="connectionNote" class="field-error" hidden>Your previous session could not be checked. You can try signing in again.</p>
-        <details><summary>Supported university domains</summary><p id="supportedDomains"></p></details>
+          <div class="privacy-col">
+            <h3><svg class="icon" aria-hidden="true"><use href="icons.svg#eye-off"></use></svg>Private unless you agree</h3>
+            <ul class="check-list check-list--private">
+              <li>Your first and last name</li>
+              <li>Phone number and alternative email, which are never shared</li>
+              <li>Your university email, revealed only after both of you accept a request</li>
+              <li>Your profile, any time you pause discovery or block someone</li>
+            </ul>
+          </div>
+          <div class="privacy-col">
+            <h3><svg class="icon" aria-hidden="true"><use href="icons.svg#shield-check"></use></svg>What verification means</h3>
+            <p>Every account belongs to a confirmed university email. That verifies the student, not the property, so view rooms in person before you pay anything.</p>
+            <p>Sample listings are marked <span class="badge badge-sample">Sample</span> and are there to show how the search works.</p>
+          </div>
+        </div>
       </div>
-      <div id="existingAccount" hidden>
-        <p>You’re signed in as <strong id="signedInEmail"></strong>.</p>
-        <div class="card-actions"><a class="button" id="continueHousing" href="discovery.html">Find housing</a><a class="button secondary" href="account.html">My account</a></div>
-        <button class="text-button" id="signOutHere" type="button">Sign out</button>
+    </section>
+
+    <section class="home-community" id="feedback" aria-labelledby="feedbackTitle">
+      <div class="home-section__inner home-community__inner">
+        <div>
+          <p class="eyebrow">Built by students</p>
+          <h2 id="feedbackTitle" class="section-title">Made at AlmaU by Abdulrahman and Mehrangiz.</h2>
+          <p>SubletCampus started as a university project to make the first weeks in Almaty easier. If something is broken or confusing, tell us and we’ll fix it.</p>
+        </div>
+        <a class="button button-secondary button-lg" href="mailto:subletcampus@gmail.com?subject=SubletCampus%20feedback">
+          <svg class="icon" aria-hidden="true"><use href="icons.svg#mail"></use></svg>Send feedback
+        </a>
       </div>
-      <noscript><p>Enable JavaScript to sign in to SubletCampus.</p></noscript>
     </section>
   </main>
-  <footer>SubletCampus · Education • Housing • Community</footer>
+
+  <footer class="site-footer site-footer--home">
+    <div class="site-footer__inner">
+      <div class="footer-brand">
+        <img src="logo.png" alt="SubletCampus" loading="lazy">
+        <p>Education · Housing · Community</p>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="discovery.html">Find housing</a>
+        <a href="match.html">Roommates</a>
+        <a href="account.html">My account</a>
+        <a href="#privacy">Privacy</a>
+        <a href="mailto:subletcampus@gmail.com">subletcampus@gmail.com</a>
+      </nav>
+      <p class="footer-note">A university project. Sample housing is labelled in the app. Verification covers student emails, not properties.</p>
+    </div>
+  </footer>
 </body>
 </html>

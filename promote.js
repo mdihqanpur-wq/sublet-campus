@@ -114,7 +114,10 @@
         }
         await load();
         const state = stateOf(item);
-        if (state === 'active' || state === 'rejected') openPaymentDialog?.close();
+        // Close the payment and details windows so the result is visible on the page.
+        if (state === 'active' || state === 'rejected') {
+          document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
+        }
         if (state === 'active') {
           clearInterval(watchTimer);
           toast('Payment confirmed', `"${item.title}" is now promoted until ${endDate(item)}.`);

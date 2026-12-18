@@ -160,3 +160,17 @@
   .admin-filters .field, .admin-filters .field:has(select) { flex-basis: 100%; }
   .admin-filters > .button { width: 100%; }
 }
+
+/* Edit forms and payments */
+.admin-edit-dialog { max-width: 720px; }
+.admin-edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-4); }
+.admin-edit-wide { grid-column: 1 / -1; }
+.admin-edit-grid textarea { min-height: 84px; }
+.admin-section__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.admin-section__head h3 { margin: 0; }
+.admin-amount { margin: var(--space-1) 0 0; color: var(--ink-muted); }
+.admin-amount strong { color: var(--navy-900); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 760px) {
+  .admin-edit-grid { grid-template-columns: 1fr; }
+}

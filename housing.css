@@ -109,3 +109,62 @@
 /* Recently viewed, under Saved housing */
 .recent-panel { margin-top: var(--space-6); padding-top: var(--space-5); border-top: 1px solid var(--line); }
 .recent-panel h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); font-size: var(--text-base); }
+
+/* Promoted listings */
+.badge-promoted { display: inline-flex; align-items: center; gap: 5px; background: var(--coral-500); color: var(--navy-950); font-weight: 700; }
+.listing-card.is-promoted { border-color: var(--coral-500); box-shadow: 0 0 0 1px var(--coral-500); }
+.promo-state { position: static; align-self: center; }
+.promo-state--waiting { background: var(--navy-50); color: var(--navy-800); }
+.owner-actions .button-accent { margin-left: auto; }
+
+.promo-dialog { max-width: 440px; text-align: center; }
+.promo-dialog h2 { margin-bottom: var(--space-2); }
+.promo-price { margin: var(--space-3) 0; font-family: 'Newsreader', serif; font-size: 2.5rem; color: var(--navy-900); font-variant-numeric: tabular-nums; }
+.promo-price small { font-family: 'Manrope', sans-serif; font-size: var(--text-base); color: var(--ink-muted); }
+.promo-qr { margin: 0 auto var(--space-4); padding: var(--space-4); width: fit-content; border: 1px solid var(--line); border-radius: var(--radius-lg); background: white; }
+.promo-qr img { display: block; width: 200px; height: 200px; object-fit: contain; }
+.promo-qr figcaption { margin-top: var(--space-3); max-width: 200px; font-size: var(--text-sm); color: var(--ink-muted); }
+.promo-steps { margin: 0 0 var(--space-4); padding-left: 1.25rem; text-align: left; }
+.promo-steps li { margin-bottom: var(--space-2); }
+.promo-status { min-height: 1.5em; color: var(--navy-800); font-weight: 600; }
+.promo-dialog .dialog-actions { justify-content: center; }
+
+.promo-toast {
+  position: fixed; z-index: 1000; left: 50%; bottom: var(--space-6);
+  display: flex; align-items: flex-start; gap: var(--space-3);
+  width: min(420px, calc(100% - 2 * var(--space-4))); padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg); background: var(--navy-900); color: white; box-shadow: var(--shadow-lg);
+  transform: translate(-50%, 24px); opacity: 0;
+  transition: transform var(--duration) ease, opacity var(--duration) ease;
+}
+.promo-toast.is-visible { transform: translate(-50%, 0); opacity: 1; }
+.promo-toast strong { display: block; margin-bottom: 2px; }
+.promo-toast p { margin: 0; color: var(--ink-on-dark-muted); font-size: var(--text-sm); }
+.promo-toast__icon { color: var(--coral-300); }
+
+@media (prefers-reduced-motion: reduce) {
+  .promo-toast { transition: none; }
+}
+
+/* Promotion length */
+.promo-per-day { margin: calc(-1 * var(--space-2)) 0 var(--space-4); color: var(--ink-muted); font-size: var(--text-sm); }
+.promo-slider {
+  --fill: 0%;
+  width: 100%; height: 8px; margin: 0 0 var(--space-3);
+  appearance: none; -webkit-appearance: none; border-radius: var(--radius-pill); cursor: pointer;
+  background: linear-gradient(to right, var(--coral-500) var(--fill), var(--navy-100) var(--fill));
+}
+.promo-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%;
+  background: white; border: 3px solid var(--navy-800); box-shadow: var(--shadow-sm);
+}
+.promo-slider::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: white; border: 3px solid var(--navy-800); }
+.promo-slider:focus-visible { outline: 3px solid var(--coral-300); outline-offset: 4px; }
+.promo-picks { display: flex; justify-content: center; gap: var(--space-2); margin-bottom: var(--space-5); }
+.promo-pick {
+  min-height: 36px; padding: 0 var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius-pill);
+  background: white; color: var(--navy-800); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer;
+}
+.promo-pick[aria-pressed="true"] { background: var(--navy-800); border-color: var(--navy-800); color: white; }
+.promo-missing { max-width: 200px; margin: 0; color: var(--ink-muted); font-size: var(--text-sm); }
+.promo-dialog input.promo-slider { height: 8px; min-height: 0; padding: 0; border: 0; box-shadow: none; }

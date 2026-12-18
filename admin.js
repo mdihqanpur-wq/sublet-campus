@@ -293,9 +293,20 @@
       const stats = await rpc('admin_overview');
       setCount('reports', stats.open_reports);
       setCount('verification', stats.pending_verifications);
+      stats.pending_payments = await countPendingPayments();
+      setCount('payments', stats.pending_payments);
       return stats;
     } catch (_) {
       return null;
+    }
+  }
+
+  async function countPendingPayments() {
+    try {
+      const rows = await rpc('admin_promotions', { p_status: 'pending' });
+      return rows.length;
+    } catch (_) {
+      return 0;
     }
   }
 
@@ -318,12 +329,13 @@
       ['Published roommate profiles', stats.published_profiles, 'users'],
       ['Live listings', stats.published_listings, 'listings'],
       ['Open reports', stats.open_reports, 'reports'],
-      ['Waiting for verification', stats.pending_verifications, 'verification']
+      ['Waiting for verification', stats.pending_verifications, 'verification'],
+      ['Payments to confirm', stats.pending_payments, 'payments']
     ];
     holder.replaceChildren(...tiles.map(([label, value, screen]) => {
       const tile = button('', () => show(screen), 'admin-stat');
       tile.append(node('span', String(value ?? 0), 'admin-stat__value'), node('span', label, 'admin-stat__label'));
-      if ((screen === 'reports' || screen === 'verification') && value > 0) tile.classList.add('admin-stat--alert');
+      if ((screen === 'reports' || screen === 'verification' || screen === 'payments') && value > 0) tile.classList.add('admin-stat--alert');
       return tile;
     }));
   };
@@ -439,7 +451,9 @@
     }
 
     const info = node('section', undefined, 'panel admin-section');
-    info.append(node('h3', 'Profile'));
+    const infoHead = node('div', undefined, 'admin-section__head');
+    infoHead.append(node('h3', 'Profile'), button('Edit public details', () => editProfile(person.user_id || openUserId), 'button button-sm secondary'));
+    info.append(infoHead);
     const facts = node('dl', undefined, 'admin-facts');
     fact(facts, 'Major', profile.major);
     fact(facts, 'Year', profile.year_of_study);
@@ -622,14 +636,172 @@
         if (answer) perform(event.target, () => rpc('admin_listing_action', { p_listing: listing.id, p_action: 'unpublish', p_reason: answer.reason }), 'Listing unpublished.', loaders.listings);
       }));
     }
+    side.append(button('Edit', () => editListing(listing), 'button button-sm'));
+    side.append(button('Edit poster', () => editProfile(listing.owner_id), 'button button-ghost button-sm'));
     if (listing.status !== 'taken') {
       side.append(button('Mark taken', async event => {
         const answer = await askAction({ title: 'Mark this listing as taken?', text: 'It leaves Find housing. The poster gets a notice.', confirmLabel: 'Mark taken' });
         if (answer) perform(event.target, () => rpc('admin_listing_action', { p_listing: listing.id, p_action: 'taken', p_reason: answer.reason }), 'Listing marked as taken.', loaders.listings);
       }));
     }
+    side.append(button('Delete', async event => {
+      const answer = await askAction({
+        title: 'Delete this listing?',
+        text: `"${listing.title || 'Untitled draft'}" is removed for good, with its enquiries and promotions. The poster gets a notice.`,
+        confirmLabel: 'Delete listing', danger: true
+      });
+      if (answer) perform(event.target, () => rpc('admin_delete_listing', { p_listing: listing.id, p_reason: answer.reason }), 'Listing deleted.', loaders.listings);
+    }, 'button button-sm admin-danger'));
     row.append(main, side);
     return row;
+  }
+
+  // ---------- edit forms ----------
+
+  const listingFields = [
+    { name: 'title', label: 'Title', max: 120, wide: true },
+    { name: 'description', label: 'About the room', type: 'textarea', max: 3000, wide: true },
+    { name: 'area', label: 'Area / street', max: 160 },
+    { name: 'university', label: 'Nearby university', max: 80 },
+    { name: 'housing_type', label: 'Room type', type: 'select', options: ['Shared', 'Private room', 'Studio', 'Flat', 'Dormitory', 'Other'] },
+    { name: 'status', label: 'Status', type: 'select', options: ['draft', 'published', 'paused', 'taken'] },
+    { name: 'price', label: 'Monthly rent (₸)', type: 'number' },
+    { name: 'deposit', label: 'Deposit (₸)', type: 'number' },
+    { name: 'available_from', label: 'Available from', type: 'date' },
+    { name: 'available_until', label: 'Available until', type: 'date' },
+    { name: 'terms', label: 'House rules / terms', type: 'textarea', max: 1000, wide: true }
+  ];
+
+  const profileFields = [
+    { name: 'display_name', label: 'Display name', max: 60 },
+    { name: 'major', label: 'Major', max: 100 },
+    { name: 'year_of_study', label: 'Year of study', type: 'select', options: ['', '1', '2', '3', '4', '5', '6'] },
+    { name: 'bio', label: 'About them', type: 'textarea', max: 500, wide: true }
+  ];
+
+  function fieldInput(field, value) {
+    const wrap = node('div', undefined, `field${field.wide ? ' admin-edit-wide' : ''}`);
+    const id = `edit-${field.name}`;
+    const label = node('label', field.label);
+    label.htmlFor = id;
+    let input;
+    if (field.type === 'textarea') {
+      input = node('textarea');
+      input.rows = 3;
+    } else if (field.type === 'select') {
+      input = node('select');
+      for (const option of field.options) {
+        const choice = node('option', option || 'Not set');
+        choice.value = option;
+        input.append(choice);
+      }
+    } else {
+      input = node('input');
+      input.type = field.type || 'text';
+      if (field.type === 'number') { input.min = '0'; input.step = '1'; }
+    }
+    input.id = id;
+    input.name = field.name;
+    if (field.max) input.maxLength = field.max;
+    input.value = value ?? '';
+    wrap.append(label, input);
+    return wrap;
+  }
+
+  // Shows the form, and resolves with { data, reason } holding only changed fields.
+  function askEdit({ title, text, fields, values }) {
+    return new Promise(resolve => {
+      const dialog = $('editDialog');
+      $('editTitle').textContent = title;
+      $('editText').textContent = text;
+      $('editFields').replaceChildren(...fields.map(field => fieldInput(field, values[field.name])));
+      $('editReason').value = '';
+      $('editError').textContent = '';
+
+      const finish = result => {
+        dialog.close();
+        resolve(result);
+      };
+      $('editCancel').onclick = () => finish(null);
+      dialog.oncancel = () => resolve(null);
+      $('editForm').onsubmit = event => {
+        event.preventDefault();
+        const data = {};
+        for (const field of fields) {
+          const raw = $(`edit-${field.name}`).value.trim();
+          const before = values[field.name] ?? '';
+          if (raw === String(before)) continue;
+          if (field.type === 'number') data[field.name] = raw === '' ? 0 : Number(raw);
+          else if (field.type === 'date' || field.name === 'year_of_study') data[field.name] = raw === '' ? null : (field.name === 'year_of_study' ? Number(raw) : raw);
+          else data[field.name] = raw;
+        }
+        const reason = $('editReason').value.trim();
+        if (!Object.keys(data).length) { $('editError').textContent = 'Nothing has changed.'; return; }
+        if (!reason) { $('editError').textContent = 'Type a reason for this change.'; $('editReason').focus(); return; }
+        finish({ data, reason });
+      };
+      dialog.showModal();
+      $(`edit-${fields[0].name}`).focus();
+    });
+  }
+
+  function editErrorText(error) {
+    if (error?.code === '23514') {
+      return 'A published listing needs a title, a description of at least 30 characters, area, university, rent, a start date and a photo. Change the status to draft or paused, or fill those in.';
+    }
+    return errorText(error, 'The change was not saved.');
+  }
+
+  async function editListing(listing) {
+    let full;
+    try {
+      full = await rpc('admin_listing_detail', { p_listing: listing.id });
+    } catch (error) {
+      showStatus(errorText(error, 'This listing could not be opened.'));
+      return;
+    }
+    const answer = await askEdit({
+      title: 'Edit listing',
+      text: `Posted by ${listing.owner_name || listing.owner_email}. Photos are managed with the Remove buttons on the list.`,
+      fields: listingFields,
+      values: full
+    });
+    if (!answer) return;
+    showStatus('Saving…');
+    try {
+      await rpc('admin_update_listing', { p_listing: listing.id, p_data: answer.data, p_reason: answer.reason });
+      showStatus('Listing updated. The poster gets a notice.');
+      await loaders.listings();
+    } catch (error) {
+      showStatus(editErrorText(error));
+    }
+  }
+
+  async function editProfile(userId) {
+    let person;
+    try {
+      person = await rpc('admin_user_detail', { p_user: userId });
+    } catch (error) {
+      showStatus(errorText(error, 'This student could not be opened.'));
+      return;
+    }
+    const profile = person.profile || {};
+    const answer = await askEdit({
+      title: 'Edit public details',
+      text: `${person.email}. First and last name, email and contacts stay as the student set them.`,
+      fields: profileFields,
+      values: { ...profile, year_of_study: profile.year_of_study == null ? '' : String(profile.year_of_study) }
+    });
+    if (!answer) return;
+    showStatus('Saving…');
+    try {
+      await rpc('admin_update_profile', { p_user: userId, p_data: answer.data, p_reason: answer.reason });
+      showStatus('Details updated. The student gets a notice.');
+      if (currentScreen === 'user') await loaders.user();
+      else await loaders.listings();
+    } catch (error) {
+      showStatus(errorText(error, 'The change was not saved.'));
+    }
   }
 
   $('listingSearch').addEventListener('submit', event => {
@@ -747,6 +919,74 @@
     return row;
   }
 
+  // Payments for promoted listings
+
+  let paymentTimer = null;
+
+  loaders.payments = async () => {
+    const list = $('paymentList');
+    if (!list.children.length) list.replaceChildren(node('p', 'Loading payments…', 'muted'));
+    try {
+      const rows = await rpc('admin_promotions', { p_status: $('paymentStatus').value });
+      list.replaceChildren(...(rows.length ? rows.map(paymentRow) : [node('p', 'No payments here.', 'muted')]));
+    } catch (error) {
+      list.replaceChildren(node('p', errorText(error, 'Payments could not be loaded. Check that migration 008 is installed.'), 'muted'));
+    }
+    // New "I've paid" requests show up on their own while this tab is open.
+    clearTimeout(paymentTimer);
+    paymentTimer = setTimeout(() => {
+      if (currentScreen === 'payments' && !document.hidden) {
+        loaders.payments();
+        loadCounts();
+      }
+    }, 5000);
+  };
+
+  $('paymentStatus').addEventListener('change', () => {
+    $('paymentList').replaceChildren();
+    loaders.payments();
+  });
+
+  function paymentRow(entry) {
+    const row = node('article', undefined, 'admin-row');
+    const main = node('div', undefined, 'admin-row__main');
+    const labels = { pending: `Sent ${formatDate(entry.requested_at, true)}`, active: `Promoted until ${formatDate(entry.ends_at)}`, rejected: 'Rejected' };
+    main.append(node('p', labels[entry.status] || entry.status, 'admin-row__eyebrow'));
+    main.append(node('h3', entry.title || 'Untitled listing'));
+    main.append(node('p', `${entry.owner_name} · ${entry.owner_email}`, 'admin-row__meta'));
+    const amount = node('p', undefined, 'admin-amount');
+    amount.append(node('strong', `${Number(entry.amount).toLocaleString('en-US')} ₸`), document.createTextNode(` for ${entry.days} days`));
+    main.append(amount);
+    if (entry.reject_reason) main.append(node('p', entry.reject_reason, 'admin-quote'));
+
+    const side = node('div', undefined, 'admin-row__side');
+    if (entry.status === 'pending') {
+      if (entry.own_listing) {
+        side.append(node('p', 'Your own listing. The other admin confirms this one.', 'admin-row__meta'));
+      } else {
+        side.append(button('Confirm payment', async event => {
+          const answer = await askAction({
+            title: `Confirm ${entry.owner_name}'s payment?`,
+            text: `Only confirm once the ${Number(entry.amount).toLocaleString('en-US')} ₸ transfer has arrived. The listing moves to the top straight away for ${entry.days} days.`,
+            confirmLabel: 'Confirm payment', reasonRequired: false, reasonLabel: 'Note'
+          });
+          if (answer) perform(event.target, () => rpc('admin_review_promotion', { p_promotion: entry.id, p_approve: true, p_reason: answer.reason }), 'Payment confirmed. The listing is promoted.', loaders.payments);
+        }, 'button button-sm'));
+        side.append(button('Reject', async event => {
+          const answer = await askAction({
+            title: 'Reject this payment?',
+            text: 'The poster sees your reason and can try again.',
+            confirmLabel: 'Reject', reasonLabel: 'Reason the poster will see'
+          });
+          if (answer) perform(event.target, () => rpc('admin_review_promotion', { p_promotion: entry.id, p_approve: false, p_reason: answer.reason }), 'Payment rejected.', loaders.payments);
+        }));
+      }
+    }
+    side.append(button('Open poster', () => openUser(entry.owner_id), 'button button-ghost button-sm'));
+    row.append(main, side);
+    return row;
+  }
+
   // Log
 
   const actionLabels = {
@@ -757,6 +997,8 @@
     grant_badge: 'Granted badge', revoke_badge: 'Revoked badge',
     approve_verification: 'Approved badge', reject_verification: 'Rejected badge',
     listing_unpublish: 'Unpublished listing', listing_taken: 'Marked listing taken', listing_remove_photo: 'Removed listing photo',
+    approve_promotion: 'Confirmed promotion payment', reject_promotion: 'Rejected promotion payment',
+    listing_edit: 'Edited listing', listing_delete: 'Deleted listing', profile_edit: 'Edited profile details',
     report_dismiss: 'Dismissed report', report_warn: 'Warned owner', report_hide: 'Hid reported item', report_suspended: 'Suspended from report'
   };
 

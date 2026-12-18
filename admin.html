@@ -46,6 +46,7 @@
       <button class="button secondary" type="button" data-screen="overview" aria-pressed="true">Overview</button>
       <button class="button secondary" type="button" data-screen="users" aria-pressed="false">Users</button>
       <button class="button secondary" type="button" data-screen="listings" aria-pressed="false">Listings</button>
+      <button class="button secondary" type="button" data-screen="payments" aria-pressed="false">Payments <span class="tab-count" data-count="payments"></span></button>
       <button class="button secondary" type="button" data-screen="reports" aria-pressed="false">Reports <span class="tab-count" data-count="reports"></span></button>
       <button class="button secondary" type="button" data-screen="verification" aria-pressed="false">Verification <span class="tab-count" data-count="verification"></span></button>
       <button class="button secondary" type="button" data-screen="log" aria-pressed="false">Log</button>
@@ -111,6 +112,23 @@
       <div id="listingList" class="admin-list"></div>
     </section>
 
+    <section id="screen-payments" class="admin-screen" aria-labelledby="paymentsTitle" hidden>
+      <h2 id="paymentsTitle" class="sr-only">Promotion payments</h2>
+      <form id="paymentFilter" class="admin-filters">
+        <div class="field">
+          <label for="paymentStatus">Show</label>
+          <select id="paymentStatus">
+            <option value="pending">Waiting for confirmation</option>
+            <option value="active">Confirmed</option>
+            <option value="rejected">Rejected</option>
+            <option value="all">All</option>
+          </select>
+        </div>
+      </form>
+      <p class="muted">Each request shows the amount the poster chose. Check that the transfer has arrived, then confirm. A team member's own listing is confirmed by the other admin.</p>
+      <div id="paymentList" class="admin-list"></div>
+    </section>
+
     <section id="screen-reports" class="admin-screen" aria-labelledby="reportsTitle" hidden>
       <h2 id="reportsTitle" class="sr-only">Reports</h2>
       <div class="admin-filters admin-filters--inline segmented" role="group" aria-label="Report status">
@@ -138,6 +156,24 @@
       <div id="logList" class="admin-log"></div>
     </section>
   </main>
+
+  <dialog id="editDialog" class="campus-dialog admin-dialog admin-edit-dialog" aria-labelledby="editTitle">
+    <form id="editForm" method="dialog" novalidate>
+      <h2 id="editTitle"></h2>
+      <p id="editText" class="muted"></p>
+      <div id="editFields" class="admin-edit-grid"></div>
+      <div class="field">
+        <label for="editReason">Reason</label>
+        <textarea id="editReason" rows="2" maxlength="1000"></textarea>
+        <p class="field-hint">Saved in the log and sent to the student with a notice.</p>
+      </div>
+      <p id="editError" class="field-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="editCancel" class="button secondary" type="button">Cancel</button>
+        <button id="editSave" class="button" type="submit">Save changes</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="actionDialog" class="campus-dialog admin-dialog" aria-labelledby="actionTitle">
     <form id="actionForm" method="dialog" novalidate>

@@ -1,3 +1,4 @@
 backend/node_modules/
 backend/.env
 tests/roommates/node_modules/
+tests/platform/node_modules/

@@ -111,14 +111,20 @@
     retry.addEventListener('click', () => location.reload());
     const logout = element('button', 'Sign out', 'button secondary'); logout.type = 'button';
     logout.addEventListener('click', signOut);
-    status.append(retry, document.createTextNode(' '), logout);
+    const actions = element('div', undefined, 'button-row');
+    actions.append(retry, logout);
+    status.append(actions);
   }
   async function requireStudent() {
     try {
       const account = await ready;
       if (!account) {
         const page = returnPage(location.pathname.split('/').pop());
-        location.replace(`index.html?next=${encodeURIComponent(page)}`); return null;
+        // Keep a homepage search (discovery.html?university=…) so it survives the sign-in round trip.
+        if (page === 'discovery.html' && location.search) {
+          try { sessionStorage.setItem('subletcampus.pendingSearch', location.search); } catch (_) { /* storage off: search is dropped */ }
+        }
+        location.replace(`signin.html?next=${encodeURIComponent(page)}`); return null;
       }
       document.getElementById('authLoading')?.remove();
       document.querySelectorAll('[data-student-content]').forEach(node => { node.hidden = false; });
@@ -128,7 +134,7 @@
   const ready = loadAccount();
   ready.catch(() => {});
   document.querySelectorAll('[data-account]').forEach(link => {
-    link.textContent = 'Sign out';
+    if (!link.querySelector('svg')) link.textContent = 'Sign out';
     link.addEventListener('click', event => { event.preventDefault(); signOut(); });
   });
   client?.auth.onAuthStateChange(event => {

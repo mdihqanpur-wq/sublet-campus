@@ -3,66 +3,134 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SubletCampus | Find Housing</title>
+  <meta name="theme-color" content="#18395c">
+  <title>SubletCampus | Find housing</title>
+  <link rel="icon" href="logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="campus.css">
   <link rel="stylesheet" href="housing-map.css">
-  <link rel="stylesheet" href="auth.css">
+  <link rel="stylesheet" href="housing.css">
   <script src="vendor/supabase.js" defer></script>
   <script src="auth-config.js" defer></script>
   <script src="auth.js" defer></script>
+  <script src="notifications.js" defer></script>
   <script src="map-config.js" defer></script>
   <script src="housing-map.js" defer></script>
+  <script src="housing-helpers.js" defer></script>
+  <script src="housing.js" defer></script>
+  <script src="profile-extras.js" defer></script>
+  <script src="badge.js" defer></script>
+  <script src="report.js" defer></script>
   <script src="campus.js" defer></script>
 </head>
 <body data-student-page>
-  <header>
-    <a href="index.html" class="brand"><img src="logo.png" alt="SubletCampus"></a>
-    <nav aria-label="Main navigation">
-      <a href="discovery.html" aria-current="page">Find Housing</a>
-      <a href="match.html">Roommates</a>
-      <a href="account.html">My Account</a>
-      <a href="index.html" data-account>Student Gateway</a>
-    </nav>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a href="index.html" class="brand" aria-label="SubletCampus home"><img src="logo.png" alt="SubletCampus"></a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="discovery.html" aria-current="page">Find housing</a>
+        <a href="match.html">Roommates</a>
+        <a href="account.html">My account</a>
+        <a href="index.html" class="site-nav__account" data-account>Sign out</a>
+      </nav>
+    </div>
   </header>
   <section id="authLoading" class="auth-loading" role="status"><p>Checking your account…</p><noscript>Enable JavaScript to view housing.</noscript></section>
-  <main data-student-content hidden>
-    <p class="eyebrow">Around your campus</p>
-    <h1>Student housing in Almaty</h1>
-    <p class="muted">Compare rooms, narrow your search, and save the places you like.</p>
-    <div class="notice status-row"><p id="apiStatus" role="status">Loading database housing.</p><button id="retryApi" type="button" class="button secondary">Refresh housing</button></div>
-    <section class="filters panel" aria-label="Housing filters">
-      <div class="full"><label for="searchInput">Search housing</label><input id="searchInput" type="search" placeholder="Property, university, or area"></div>
+  <main id="main" class="page page--housing" data-student-content hidden>
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Around your campus</p>
+        <h1>Student housing in Almaty</h1>
+        <p class="muted">Compare rooms, narrow your search and save the places you like.</p>
+      </div>
+      <div class="page-head__actions">
+        <button id="postListing" type="button" class="button button-accent"><svg class="icon" aria-hidden="true"><use href="icons.svg#plus"></use></svg>Post a room</button>
+        <div class="data-status">
+          <p id="apiStatus" role="status">Loading housing.</p>
+          <button id="retryApi" type="button" class="button secondary button-sm"><svg class="icon icon-sm" aria-hidden="true"><use href="icons.svg#refresh-cw"></use></svg>Refresh housing</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="segmented housing-tabs" role="group" aria-label="Housing views">
+      <button id="exploreTab" class="button" type="button" aria-pressed="true">Explore rooms</button>
+      <button id="mineTab" class="button" type="button" aria-pressed="false">My listings <span id="mineCount" class="tab-count"></span></button>
+    </div>
+
+    <section class="filters" aria-label="Housing filters">
+      <div class="filters__search">
+        <label for="searchInput">Search housing</label>
+        <div class="input-icon">
+          <svg class="icon" aria-hidden="true"><use href="icons.svg#search"></use></svg>
+          <input id="searchInput" type="search" placeholder="Property, university or area" autocomplete="off">
+        </div>
+      </div>
       <div><label for="uniFilter">University</label><select id="uniFilter">
-        <option value="All">All universities</option><option>AlmaU</option><option>KIMEP</option><option>Satbayev</option><option>KazNU</option><option>Narhoz</option><option>IITU</option><option>Other</option>
+        <option value="All">All universities</option><option>AlmaU</option><option>KIMEP</option><option>Satbayev</option><option>KazNU</option><option>Narxoz</option><option>IITU</option><option>Other</option>
       </select></div>
-      <div><label for="categoryFilter">Room category</label><select id="categoryFilter">
-        <option value="All">All room types</option><option value="Studio">Private studio</option><option value="Shared">Shared apartment</option><option value="Dormitory">Dormitory bed</option><option value="Flat">Flat / apartment</option><option value="Other">Other</option>
+      <div><label for="categoryFilter">Room type</label><select id="categoryFilter">
+        <option value="All">All room types</option><option value="Studio">Private studio</option><option value="Shared">Shared apartment</option><option value="Dormitory">Dormitory bed</option><option value="Flat">Flat / apartment</option><option value="Private room">Private room</option><option value="Other">Other</option>
       </select></div>
       <div><label for="sortFilter">Sort by</label><select id="sortFilter"><option value="default">Default order</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></div>
-      <div><p class="muted">Start a fresh search</p><button id="resetFilters" type="button" class="button secondary">Reset filters</button></div>
+      <div class="filters__reset"><button id="resetFilters" type="button" class="button-ghost button">Reset filters</button></div>
     </section>
-    <section aria-labelledby="savedHeading">
-      <h2 id="savedHeading" tabindex="-1">Saved housing</h2>
-      <p class="muted">Your shortlist stays in this browser.</p>
-      <p id="savedNotice" role="status"></p>
-      <div id="savedHousingList"></div>
+
+    <section class="saved-panel" aria-labelledby="savedHeading">
+      <div class="saved-panel__head">
+        <h2 id="savedHeading" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="icons.svg#bookmark"></use></svg>Saved housing</h2>
+        <p class="muted">Your shortlist stays in this browser.</p>
+      </div>
+      <p id="savedNotice" class="field-error" role="status"></p>
+      <div id="savedHousingList" class="saved-list"></div>
+      <div class="recent-panel">
+        <h3 id="recentHeading"><svg class="icon icon-sm" aria-hidden="true"><use href="icons.svg#history"></use></svg>Recently viewed</h3>
+        <div id="recentList" class="saved-list" aria-labelledby="recentHeading"></div>
+      </div>
     </section>
-    <div class="section-heading"><h2>Explore housing</h2><div class="map-controls"><span id="resultCount" role="status"></span><button id="toggleMap" class="button secondary" type="button" aria-expanded="false" aria-controls="mapPanel">Show map</button></div></div>
+
+    <section class="requests-panel" aria-labelledby="requestsHeading">
+      <div class="requests-panel__head">
+        <div>
+          <h2 id="requestsHeading"><svg class="icon" aria-hidden="true"><use href="icons.svg#inbox"></use></svg>Room enquiries</h2>
+          <p class="muted">Accept a request to share university email addresses with each other.</p>
+        </div>
+        <button id="refreshRequests" class="button secondary button-sm" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="icons.svg#refresh-cw"></use></svg>Refresh</button>
+      </div>
+      <div id="housingRequests" class="enquiry-list" aria-live="polite"><p class="muted">Loading enquiries.</p></div>
+    </section>
+
+    <div class="results-bar">
+      <h2 id="resultsHeading">Explore housing <span id="resultCount" class="results-count" role="status"></span></h2>
+      <div class="map-controls">
+        <button id="toggleMap" class="button secondary" type="button" aria-expanded="false" aria-controls="mapPanel"><svg class="icon" aria-hidden="true"><use href="icons.svg#map"></use></svg><span>Show map</span></button>
+      </div>
+    </div>
     <p id="actionStatus" class="sr-only" role="status"></p>
-    <p id="noResults" class="notice" hidden>No housing matches these filters. Try another university or reset your search.</p>
+    <div id="noResults" class="empty-state" hidden>
+      <h3>No housing matches these filters</h3>
+      <p>Try another university or room type, or reset your search to see every room.</p>
+    </div>
+    <div id="noListings" class="empty-state" hidden>
+      <h3>You have not posted a room yet</h3>
+      <p>Post a room you are subletting. Drafts stay private until you publish them.</p>
+      <button id="postFirstListing" type="button" class="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#plus"></use></svg>Post a room</button>
+    </div>
     <div id="housingLayout" class="housing-layout">
       <div><div id="listingsGrid" class="listings-grid"></div></div>
       <aside id="mapPanel" class="map-panel" aria-label="Housing map" hidden>
-        <div class="map-toolbar"><div><h3>Explore Almaty</h3><small>Interactive map by 2GIS</small></div><button id="fitMap" class="button secondary" type="button">Fit listings</button></div>
+        <div class="map-toolbar">
+          <div><h3>Explore Almaty</h3><small>Interactive map by 2GIS</small></div>
+          <button id="fitMap" class="button secondary button-sm" type="button">Fit listings</button>
+        </div>
         <div id="housingMap" class="housing-map" role="region" aria-label="Interactive housing locations in Almaty"></div>
         <div class="map-copy">
           <p id="mapStatus" role="status">Open the map to explore Almaty.</p>
-          <button id="mapRetry" class="button secondary" type="button" hidden>Retry map</button>
+          <button id="mapRetry" class="button secondary button-sm" type="button" hidden>Retry map</button>
           <p id="mapCount" role="status"></p>
-          <p id="mapEmpty" class="muted">No matching listings have coordinates yet. Choose a location draft from a housing card to try the map.</p>
+          <p id="mapEmpty" class="muted">No matching listings have coordinates yet. Posters can add coordinates when they post a room.</p>
           <p id="mapStorageNote" role="status"></p>
         </div>
         <section id="mapSelection" class="map-selection" aria-label="Selected housing" hidden></section>
@@ -80,8 +148,8 @@
         </section>
       </aside>
     </div>
-    <noscript><p>Enable JavaScript to load housing, filters, and saved rooms.</p></noscript>
+    <noscript><p>Enable JavaScript to load housing, filters and saved rooms.</p></noscript>
   </main>
-  <footer>Sample information is illustrative. Database approval is not property verification.</footer>
+  <footer class="site-footer"><div class="site-footer__inner"><p>Student rooms are posted by students. Sample information is illustrative. University email verification does not verify a property.</p><p>SubletCampus · Education · Housing · Community</p></div></footer>
 </body>
 </html>

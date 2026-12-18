@@ -12,10 +12,18 @@
     $('gatewayTitle').textContent = mode === 'signup' ? 'Create your account' : 'Welcome back';
     $('loginButton').textContent = 'Send verification code';
     $('emailError').textContent = '';
+    step(1);
+  }
+  function step(number) {
+    $('authStep').textContent = number === 1 ? 'Step 1 of 2 · Your university email' : 'Step 2 of 2 · Verification code';
   }
   function setBusy(value) {
     busy = value;
     for (const id of ['loginButton', 'verifyButton', 'changeEmail', 'loginTab', 'signupTab']) $(id).disabled = value;
+    for (const id of ['loginButton', 'verifyButton']) {
+      if (value && !$(id).closest('form').hidden) $(id).setAttribute('aria-busy', 'true');
+      else $(id).removeAttribute('aria-busy');
+    }
     updateResend();
   }
   function updateResend() {
@@ -51,6 +59,7 @@
       pendingNames = mode === 'signup' ? { first_name: first, last_name: last, display_name: first } : null;
       $('loginForm').hidden = true; $('authTabs').hidden = true;
       $('codeForm').hidden = false; $('codeDestination').textContent = pendingEmail;
+      $('emailNote').hidden = true; step(2);
       $('deliveryNote').textContent = 'Check your inbox and spam folder. If you don’t have an account yet, choose Create account.';
       resendAt = Date.now() + 60000; $('otpInput').focus();
     } catch (error) {
@@ -100,6 +109,7 @@
   $('changeEmail').addEventListener('click', () => {
     pendingEmail = ''; pendingNames = null;
     $('codeForm').hidden = true; $('loginForm').hidden = false; $('authTabs').hidden = false;
+    $('emailNote').hidden = false; step(1);
     $('otpInput').value = ''; $('emailError').textContent = ''; $('emailInput').focus();
   });
   setInterval(updateResend, 1000);

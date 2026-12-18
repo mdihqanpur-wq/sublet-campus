@@ -38,7 +38,7 @@ SubletCampus addresses these challenges through a centralized student-focused pl
 
 ## Core Features
 
-### 1. University Email Authentication — Completed
+### 1. University Email Authentication: Completed
 
 - University email authentication powered by Supabase Auth.
 - One-time verification codes sent directly to users' emails.
@@ -66,7 +66,7 @@ SubletCampus addresses these challenges through a centralized student-focused pl
 - Fit the map to available listing coordinates.
 - Display property locations when valid coordinates are available.
 
-### 4. Roommate Matching — Completed
+### 4. Roommate Matching: Completed
 
 SubletCampus provides a roommate matching system that helps students discover potential roommates based on their stated preferences.
 
@@ -91,7 +91,7 @@ Additional functionality includes:
 - Pause roommate discovery.
 - Block other users.
 
-### 5. Roommate Connection Requests — Completed
+### 5. Roommate Connection Requests: Completed
 
 Students can communicate their interest in potential roommates through a connection request system.
 
@@ -116,7 +116,37 @@ For additional information about matching rules and privacy behavior, see [ROOMM
 
 Saved listings are currently stored in the user's browser.
 
-### 7. Backend and Database
+### 7. Student Room Listings: Completed
+
+- Students post their own rooms with photos, rent, deposit, dates and terms.
+- Drafts stay private until the student publishes them.
+- Pause, edit, mark as taken or delete a listing from My listings.
+- Contact requests share university emails only after the poster accepts.
+- Flag a listing as looking for a flatmate and link it to the poster's roommate profile.
+- Copy a link to a room, and see recently viewed rooms.
+
+Details are in [HOUSING.md](HOUSING.md).
+
+### 8. Profile Photos, Details and Reports: Completed
+
+- Optional profile photo, cropped and stored in a private bucket.
+- Languages, interests, study and cooking habits, and what a student looks for in a roommate.
+- Profile completion with links to each missing detail.
+- Report a listing or a roommate profile to the team.
+- Unread request and enquiry counts in the header.
+
+### 9. Team Moderation and Verified Badge: Completed
+
+- A team page (`admin.html`) for the two SubletCampus admins.
+- Search students, suspend, ban, sign out everywhere, send a new sign-in code or delete an account.
+- Hide a profile, remove a photo, unpublish a listing or mark it taken. The student gets a notice with the reason.
+- Reports queue with dismiss, warn, hide and suspend.
+- Every action needs a reason and is written to a log that cannot be changed.
+- Students who meet the requirements request a "Verified by SubletCampus" badge, and the team approves or rejects it by hand.
+
+Details are in [ADMIN.md](ADMIN.md).
+
+### 10. Backend and Database
 
 - Node.js and Express backend.
 - Supabase database integration.
@@ -233,6 +263,10 @@ Roommate matching scores compare stated preferences and do not guarantee compati
 | Roommate Matching | Completed |
 | Roommate Connection Requests | Completed |
 | Accept, Decline and Cancel Requests | Completed |
+| Student Room Listings | Completed |
+| Profile Photos and Details | Completed |
+| Reports and Team Moderation | Completed |
+| Verified Badge | Completed |
 | Cloud Deployment | Completed |
 | Email Promotion | Conducted |
 | WhatsApp Promotion | Conducted |
@@ -243,12 +277,8 @@ Roommate matching scores compare stated preferences and do not guarantee compati
 Planned improvements include:
 
 - Expand the available housing inventory.
-- Improve housing listing verification and moderation.
 - Expand property location coverage on the interactive map.
-- Introduce profile photos with controlled storage access.
 - Implement synchronized saved listings across devices.
-- Introduce housing submission functionality.
-- Develop reporting and moderation workflows.
 - Improve roommate matching based on student feedback.
 - Expand product analytics and user engagement measurement.
 - Continue improving platform security and performance.
@@ -277,7 +307,10 @@ Create a `.env` file inside the `backend` directory.
 ```env
 SUPABASE_URL=your_supabase_project_url
 SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
 ```
+
+`SUPABASE_SERVICE_ROLE_KEY` is used only by the admin routes in `backend/admin.js`, after the admin check passes. It bypasses every database rule, so it lives only in the server environment (Render's environment variables in production) and never in the repository or the browser. Without it the site runs normally and the admin account actions report that they are not set up.
 
 Use the correct values from your Supabase project.
 
@@ -302,16 +335,37 @@ Check the terminal output for the configured server address.
 
 Configure the required Supabase database tables and migrations.
 
-Roommate matching requires the following migration:
+Run the migrations in `supabase/migrations` in order. The newer features need:
 
-`004_roommate_matching.sql`
+| Migration | Adds |
+|---|---|
+| `004_roommate_matching.sql` | Roommate profiles, matching and requests |
+| `005_real_housing.sql` | Student room listings, enquiries and listing photos |
+| `006_profile_photos_and_details.sql` | Profile photos, profile details, reports, flatmate flag |
+| `007_admin_and_verification.sql` | Admins, the admin log, student notices and the verified badge |
+
+Each one only adds tables, functions and policies. Existing rows are left as they are.
 
 ### 6. Run the frontend
 
 - Open the project folder in Visual Studio Code.
-- Locate `index.html`.
+- Locate `index.html` (the public homepage). Sign-in lives on `signin.html`.
 - Open it using the Live Server extension.
 - Ensure that the configured backend and Supabase services are available.
+
+### Site map
+
+| Page | Access | Purpose |
+|---|---|---|
+| `index.html` | Public | Homepage: campus search, how it works, roommates, privacy |
+| `signin.html` | Public | University email and one-time code sign-in |
+| `discovery.html` | Signed in | Housing search, filters, saved housing, property details, 2GIS map |
+| `match.html` | Signed in | Roommate profile, matches and connection requests |
+| `account.html` | Signed in | Profile, private contact details, security, sign-out |
+| `landing.html` | Public | Redirects to `index.html` for old links |
+| `admin.html` | Team only | Moderation and the badge queue. Not linked from the site and not indexed. Anyone else is sent to the homepage |
+
+The design system is documented in `DESIGN.md`.
 
 ## Team Contributions
 
@@ -325,7 +379,7 @@ Roommate matching requires the following migration:
 - Project documentation.
 - Product testing.
 
-### Collaborator — @suleimanabdulsule-tech
+### Collaborator: @suleimanabdulsule-tech
 
 - University email authentication improvements.
 - Housing search and sorting enhancements.
@@ -343,6 +397,6 @@ By combining university authentication, accommodation discovery, interactive map
 
 ---
 
-**SubletCampus — Connecting Students, Housing, and Communities.**
+**SubletCampus: Connecting Students, Housing, and Communities.**
 
 Developed as part of the IT Startups course at Almaty Management University (ALMAU).

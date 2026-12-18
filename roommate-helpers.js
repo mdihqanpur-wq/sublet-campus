@@ -118,7 +118,100 @@
             : 'Not added';
     }
 
-    const exports = { choices, profileFields, preferenceFields, readValues, validate, legacyDraft, money, dateLabel };
+
+    // Short chip text for each lifestyle answer, used on match cards.
+    const habitLabels = Object.freeze({
+        sleep_schedule: { early: 'Early riser', late: 'Night owl', flexible: 'Flexible hours' },
+        cleanliness: { very_tidy: 'Very tidy', moderate: 'Fairly tidy', relaxed: 'Relaxed about mess' },
+        home_environment: { quiet: 'Quiet home', balanced: 'Quiet and social', social: 'Social home' },
+        smoking: { non_smoker: 'No smoking', smoker: 'Smoker' },
+        guests: { rarely: 'Few guests', sometimes: 'Guests sometimes', often: 'Guests often' },
+        pets: { no_pets: 'No pets', pets_welcome: 'Pet friendly', has_pet: 'Has a pet' }
+    });
+    const habitKeys = Object.keys(habitLabels);
+
+    function scoreBand(score) {
+        const value = Number(score) || 0;
+        if (value >= 80) return { key: 'strong', label: 'Strong match' };
+        if (value >= 60) return { key: 'good', label: 'Good match' };
+        return { key: 'fair', label: 'Fair match' };
+    }
+
+    // The three strongest habits both students share, highest weight first.
+    function sharedHabits(card) {
+        const factors = card.comparison?.factors || [];
+        return factors
+            .filter(factor => habitKeys.includes(factor.key) && factor.score === 100 && habitLabels[factor.key][card[factor.key]])
+            .sort((a, b) => b.weight - a.weight)
+            .slice(0, 3)
+            .map(factor => habitLabels[factor.key][card[factor.key]]);
+    }
+
+    // The single weakest compared factor, described in plain words.
+    // Returns null when every compared factor fully agrees.
+    function biggestDifference(card, mine) {
+        const factors = (card.comparison?.factors || []).filter(factor => factor.score !== null && factor.score < 100);
+        if (!factors.length) return null;
+        factors.sort((a, b) => a.score - b.score || b.weight - a.weight);
+        const factor = factors[0];
+        if (factor.key === 'budget' && mine) {
+            const overlap = Math.min(card.budget_max, mine.budget_max) - Math.max(card.budget_min, mine.budget_min);
+            return overlap < 0
+                ? `Budgets don't overlap. Theirs is ${money(card.budget_min)} to ${money(card.budget_max)}.`
+                : `Budget overlaps by only ${money(overlap)}.`;
+        }
+        if (factor.key === 'move_in_date' && mine?.move_in_date && card.move_in_date) {
+            const days = Math.round(Math.abs(new Date(card.move_in_date) - new Date(mine.move_in_date)) / 86400000);
+            return `Move-in dates are ${days} days apart.`;
+        }
+        if (factor.key === 'stay_months' && mine?.stay_months && card.stay_months) {
+            return `They plan to stay ${card.stay_months} months. You plan ${mine.stay_months}.`;
+        }
+        const theirs = choices[factor.key]?.[card[factor.key]];
+        const yours = choices[factor.key]?.[mine?.[factor.key]];
+        if (theirs && yours) return `${factor.label}: ${theirs.toLowerCase()} for them, ${yours.toLowerCase()} for you.`;
+        return `${factor.label} differs.`;
+    }
+
+    function daysBetween(first, second) {
+        return Math.abs(new Date(first) - new Date(second)) / 86400000;
+    }
+
+    // Sorts a copy. "best" keeps the server's score order.
+    function sortMatches(cards, sort, mine) {
+        const list = [...cards];
+        if (sort === 'newest') list.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+        if (sort === 'move_in' && mine?.move_in_date) {
+            list.sort((a, b) => daysBetween(a.move_in_date, mine.move_in_date) - daysBetween(b.move_in_date, mine.move_in_date));
+        }
+        if (sort === 'budget') list.sort((a, b) => (a.budget_min ?? Infinity) - (b.budget_min ?? Infinity));
+        if (sort === 'best') list.sort((a, b) => (b.comparison?.score ?? 0) - (a.comparison?.score ?? 0));
+        return list;
+    }
+
+    // Which shared fields are filled. Each check links to the field to fix.
+    const completionChecks = [
+        { key: 'display_name', label: 'Display name', done: values => Boolean(String(values.display_name || '').trim()) },
+        { key: 'year_of_study', label: 'Year of study', done: values => Boolean(values.year_of_study) },
+        { key: 'major', label: 'Major', done: values => Boolean(String(values.major || '').trim()) },
+        { key: 'bio', label: 'Introduction', done: values => String(values.bio || '').trim().length >= 10 },
+        { key: 'budget_min', label: 'Budget', done: values => values.budget_min != null && values.budget_max > 0 },
+        { key: 'move_in_date', label: 'Move-in date', done: values => Boolean(values.move_in_date) },
+        { key: 'stay_months', label: 'Length of stay', done: values => Boolean(values.stay_months) },
+        { key: 'preferred_area', label: 'Preferred area', done: values => Boolean(String(values.preferred_area || '').trim()) },
+        { key: 'sleep_schedule', label: 'Lifestyle answers', done: values => habitKeys.every(key => values[key]) }
+    ];
+
+    function completion(values, extraChecks = []) {
+        const checks = [...completionChecks, ...extraChecks];
+        const missing = checks.filter(check => !check.done(values)).map(({ key, label }) => ({ key, label }));
+        return { percent: Math.round(((checks.length - missing.length) / checks.length) * 100), missing };
+    }
+
+    const exports = {
+        choices, profileFields, preferenceFields, readValues, validate, legacyDraft, money, dateLabel,
+        habitLabels, scoreBand, sharedHabits, biggestDifference, sortMatches, completion
+    };
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = exports;
     } else {

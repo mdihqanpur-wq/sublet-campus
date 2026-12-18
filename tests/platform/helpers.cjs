@@ -1,0 +1,13 @@
+const assert = require('node:assert/strict');
+const {validate,safeSource,matches,record}=require('../../housing-helpers.js');
+const data={housing_type:'Shared',price:90000,deposit:0,title:'Room near campus',description:'A real furnished room with a shared kitchen.',area:'Bostandyk',university:'AlmaU',available_from:'2026-01-01',available_until:'2099-01-01',latitude:null,longitude:null,rights_confirmed:true,source_url:''};
+assert.equal(validate(data,true),'');
+assert.match(validate({...data,rights_confirmed:false},true),/Confirm/);
+assert.match(validate({...data,latitude:43.2},true),/both/);
+assert.match(validate({...data,latitude:1,longitude:2},true),/Almaty/);
+assert.match(validate({...data,price:1.5},true),/whole/);
+assert.equal(safeSource('javascript:alert(1)'),'');
+assert.equal(safeSource('https://user:pass@example.com/photo'),'');
+assert.equal(safeSource('https://example.com/property'),'https://example.com/property');
+assert(matches(record({...data,id:'test',owner_name:'Merey'}),'AlmaU','Shared','merey'));
+console.log('PASS validation, source links, coordinates, prices and search');

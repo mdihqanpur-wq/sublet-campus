@@ -51,7 +51,16 @@ async function createPage(options = {}) {
             if (name === 'my_roommate_requests') return { data: options.requests || [], error: null };
             if (name === 'my_roommate_blocks') return { data: [], error: null };
             if (name === 'save_roommate_profile') return { data: { matching_enabled: parameters.p_publish, updated_at: '2026-10-29T10:01:00Z' }, error: null };
+            if (name === 'my_profile_details' || name === 'find_roommate_cards') return { data: null, error: { code: 'PGRST202' } };
             return { data: null, error: null };
+        },
+        storage: {
+            from: bucket => ({
+                createSignedUrl: async path => {
+                    calls.push({ name: 'sign', bucket, path });
+                    return { data: { signedUrl: 'https://test.example/signed/' + path }, error: null };
+                }
+            })
         }
     };
     window.SubletAuth = {
@@ -61,6 +70,7 @@ async function createPage(options = {}) {
     };
     if (options.legacy) window.localStorage.setItem('subletCampusMyProfile:student-one', JSON.stringify(options.legacy));
     window.eval(await source('roommate-helpers.js'));
+    window.eval(await source('profile-extras.js'));
     window.eval(await source('roommates.js'));
     await tick();
     return { dom, window, document: window.document, calls, dialogs, errors };
@@ -196,6 +206,52 @@ await check('older search responses cannot replace a newer result', async () => 
         await tick();
         assert.match(page.document.getElementById('matchResults').textContent, /New result/);
         assert.doesNotMatch(page.document.getElementById('matchResults').textContent, /Stale result/);
+    } finally { page.dom.window.close(); }
+});
+
+const details = { photo_path: 'student-one/photo.jpg', languages: ['Kazakh'], nationality: '', interests: ['Chess'], study_habit: 'quiet', cooking: null, looking_for: '' };
+
+await check('with 006, cards show photos and optional details as text', async () => {
+    const page = await createPage({ responses: {
+        my_profile_details: () => ({ data: details, error: null }),
+        find_roommate_cards: () => ({ data: [{ ...candidate, display_name: 'Student Two', photo_path: 'student-two/a.jpg', interests: ['<b>Chess</b>'], looking_for: 'Someone tidy.' }], error: null })
+    } });
+    try {
+        assert.equal(page.document.getElementById('extraSection').hidden, false);
+        assert.equal(page.document.getElementById('languages').value, 'Kazakh');
+        page.document.getElementById('browseTab').click();
+        await tick();
+        assert.ok(page.calls.some(call => call.name === 'find_roommate_cards'));
+        assert.ok(page.calls.some(call => call.name === 'sign' && call.bucket === 'profile-photos' && call.path === 'student-two/a.jpg'));
+        assert.match(page.document.getElementById('matchResults').textContent, /<b>Chess<\/b>/);
+        assert.match(page.document.getElementById('matchResults').textContent, /Someone tidy/);
+        assert.equal(page.errors.length, 0);
+    } finally { page.dom.window.close(); }
+});
+
+await check('completion links point at the missing fields', async () => {
+    const page = await createPage({ responses: { my_profile_details: () => ({ data: { ...details, photo_path: null }, error: null }) } });
+    try {
+        const links = [...page.document.querySelectorAll('#completionMissing a')].map(link => link.getAttribute('href'));
+        assert.deepEqual(links, ['account.html#profilePhoto', '#looking_for']);
+        assert.match(page.document.getElementById('completionHeading').textContent, /85%/);
+    } finally { page.dom.window.close(); }
+});
+
+await check('saving the profile also saves the optional details', async () => {
+    const page = await createPage({ responses: {
+        my_profile_details: () => ({ data: details, error: null }),
+        save_profile_details: parameters => ({ data: { ...details, ...parameters.p_data }, error: null })
+    } });
+    try {
+        page.document.getElementById('languages').value = 'Kazakh, Russian, kazakh';
+        page.document.getElementById('interests').value = 'Hiking';
+        page.document.getElementById('roommateForm').dispatchEvent(new page.window.Event('submit', { cancelable: true }));
+        await tick();
+        const saved = page.calls.find(call => call.name === 'save_profile_details');
+        assert.deepEqual([...saved.parameters.p_data.languages], ['Kazakh', 'Russian']);
+        assert.deepEqual([...saved.parameters.p_data.interests], ['Chess', 'Hiking']);
+        assert.equal(Object.keys(saved.parameters.p_data).includes('photo_path'), false);
     } finally { page.dom.window.close(); }
 });
 

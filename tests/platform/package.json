@@ -1,0 +1,12 @@
+{
+  "name": "subletcampus-platform-checks",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node helpers.cjs && node housing-database.mjs && node housing-page.mjs && node profile-database.mjs && node extras-page.mjs && node admin-database.mjs && node admin-page.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.13",
+    "jsdom": "30.1.3"
+  }
+}

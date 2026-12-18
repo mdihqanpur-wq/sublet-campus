@@ -171,11 +171,15 @@
       } catch (_) { failure(); }
       finally { starting = false; }
     }
+    function toggleLabel(value) {
+      const label = $('toggleMap').querySelector('span') || $('toggleMap');
+      label.textContent = value;
+    }
     function reveal() {
       $('mapPanel').hidden = false;
       $('housingLayout').classList.add('with-map');
       $('toggleMap').setAttribute('aria-expanded', 'true');
-      $('toggleMap').textContent = 'Hide map';
+      toggleLabel('Hide map');
       if (map) map.invalidateSize(); else start();
     }
     function persist(next) {
@@ -222,7 +226,7 @@
       if ($('mapPanel').hidden) reveal();
       else {
         cancelEdit(); $('mapPanel').hidden = true; $('housingLayout').classList.remove('with-map');
-        $('toggleMap').setAttribute('aria-expanded', 'false'); $('toggleMap').textContent = 'Show map';
+        $('toggleMap').setAttribute('aria-expanded', 'false'); toggleLabel('Show map');
       }
     });
     let resizeFrame = 0;

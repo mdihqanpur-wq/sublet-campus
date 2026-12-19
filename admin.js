@@ -323,7 +323,16 @@
       holder.replaceChildren(node('p', 'The numbers could not be loaded. Check that migration 007 is installed.', 'muted'));
       return;
     }
+    // Every Supabase sign-up (010). Without that migration the tile is skipped.
+    let signups = null;
+    try {
+      signups = await rpc('admin_signup_counts');
+    } catch (_) {
+      signups = null;
+    }
+
     const tiles = [
+      ...(signups ? [['All sign-ups', signups.all_signups, 'users']] : []),
       ['Students', stats.students, 'users'],
       ['Joined this week', stats.new_this_week, 'users'],
       ['Published roommate profiles', stats.published_profiles, 'users'],
@@ -338,6 +347,12 @@
       if ((screen === 'reports' || screen === 'verification' || screen === 'payments') && value > 0) tile.classList.add('admin-stat--alert');
       return tile;
     }));
+    if (signups && signups.all_signups !== signups.students) {
+      const notes = [];
+      if (signups.unconfirmed) notes.push(`${signups.unconfirmed} started signing up but never entered their code`);
+      if (signups.other) notes.push(`${signups.other} used an email outside the supported universities`);
+      holder.append(node('p', `All sign-ups matches Supabase. ${notes.join('; ')}.`, 'muted admin-stat-note'));
+    }
   };
 
   // Users

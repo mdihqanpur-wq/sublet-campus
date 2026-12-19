@@ -174,3 +174,4 @@
 @media (max-width: 760px) {
   .admin-edit-grid { grid-template-columns: 1fr; }
 }
+.admin-stat-note { grid-column: 1 / -1; margin: var(--space-2) 0 0; }
